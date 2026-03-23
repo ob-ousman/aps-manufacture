@@ -88,16 +88,27 @@ class ConstructeurTaches:
                         "aucune machine éligible disponible."
                     )
 
-                # Calcul de la durée de production pour ce lot
-                duree_min = self._calculer_duree(
-                    quantite=lot.quantite,
-                    machine_id=machines_eligibles[0],  # Machine préférée
-                    of=of,
-                )
+                # Calcul des durées pour CHAQUE machine éligible
+                durees_par_machine: dict[str, int] = {}
+                setups_par_machine: dict[str, int] = {}
+                for mid in machines_eligibles:
+                    m = self.parc.get_machine(mid)
+                    durees_par_machine[mid] = math.ceil(
+                        m.temps_production_minutes(lot.quantite)
+                    )
+                    setups_par_machine[mid] = m.get_temps_setup(of.nom_produit)
 
-                # Calcul du setup (basé sur la machine préférée)
-                machine_preferee = self.parc.get_machine(machines_eligibles[0])
-                setup_min = machine_preferee.get_temps_setup(of.nom_produit)
+                # duree_min = borne basse pour le solver (machine la plus rapide)
+                duree_min_lb = min(durees_par_machine.values())
+                # setup_min = setup de la machine la plus rapide (même logique)
+                mid_rapide = min(durees_par_machine, key=durees_par_machine.get)
+                setup_min = setups_par_machine[mid_rapide]
+
+                # duree_par_machine stocke durée totale (prod + setup) par machine
+                duree_par_machine_totale = {
+                    mid: durees_par_machine[mid] + setups_par_machine[mid]
+                    for mid in machines_eligibles
+                }
 
                 tache_id = f"{of.id}_{lot.id}_op{op.numero:02d}"
 
@@ -108,8 +119,9 @@ class ConstructeurTaches:
                     numero_operation=op.numero,
                     nom_operation=op.nom,
                     machines_compatibles=machines_eligibles,
-                    duree_min=math.ceil(duree_min),
+                    duree_min=duree_min_lb,
                     setup_min=setup_min,
+                    duree_par_machine=duree_par_machine_totale,
                     debut_au_plus_tot=(
                         of.date_lancement_souhaitee or datetime.now()
                     ),
@@ -158,9 +170,20 @@ class ConstructeurTaches:
                 taches_of = [x for x in taches if x.of_id == t.of_id]
                 print(f"\n  📋 {t.of_id} → {len(taches_of)} tâches")
             pred_str = f"  après: {t.predecesseurs[0]}" if t.predecesseurs else ""
+
+            # Affichage durées : si plusieurs machines, montrer chacune
+            if len(t.machines_compatibles) > 1 and t.duree_par_machine:
+                durees_str = "  [" + " | ".join(
+                    f"{mid}:{d}min" for mid, d in t.duree_par_machine.items()
+                ) + "]"
+            else:
+                durees_str = (
+                    f"  {t.duree_min:>4}min prod + {t.setup_min:>3}min setup"
+                )
+
             print(
-                f"    ├─ {t.id:<35} "
-                f"{t.duree_min:>4}min prod + {t.setup_min:>3}min setup"
+                f"    ├─ {t.id:<35}"
+                f"{durees_str}"
                 f"  machines: {t.machines_compatibles}"
                 f"  {pred_str}"
             )

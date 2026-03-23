@@ -57,13 +57,33 @@ class _Cmp:
         l,r = _val(self.lhs), _val(self.rhs)
         return {">=":l>=r,"<=":l<=r,"<":l<r,">":l>r,"==":l==r,"!=":l!=r}.get(self.op,True)
     def propagate(self) -> bool:
-        """Force lhs >= rhs si possible."""
-        if self.op != ">=" or not isinstance(self.lhs, IntVar): return False
-        needed = _val(self.rhs)
-        cur = self.lhs._val if self.lhs._val is not None else self.lhs.lb
-        if cur < needed:
-            self.lhs._val = needed
-            return True
+        """Propage la contrainte lhs op rhs quand possible."""
+        if self.op == ">=":
+            # lhs >= rhs : forcer lhs à monter si besoin
+            if not isinstance(self.lhs, IntVar): return False
+            needed = _val(self.rhs)
+            cur = self.lhs._val if self.lhs._val is not None else self.lhs.lb
+            if cur < needed:
+                self.lhs._val = needed
+                return True
+        elif self.op == "==":
+            # Bidirectionnel : synchroniser lhs et rhs
+            lv = self.lhs._val if isinstance(self.lhs, IntVar) else None
+            rv = self.rhs._val  if isinstance(self.rhs,  IntVar) else None
+            changed = False
+            if lv is not None and isinstance(self.rhs, IntVar) and self.rhs._val != lv:
+                self.rhs._val = lv; changed = True
+            if rv is not None and isinstance(self.lhs, IntVar) and self.lhs._val != rv:
+                self.lhs._val = rv; changed = True
+            return changed
+        elif self.op == "<=":
+            # rhs >= lhs
+            if not isinstance(self.rhs, IntVar): return False
+            needed = _val(self.lhs)
+            cur = self.rhs._val if self.rhs._val is not None else self.rhs.lb
+            if cur < needed:
+                self.rhs._val = needed
+                return True
         return False
 
 class IntervalVar:
@@ -167,46 +187,132 @@ class CpSolver:
         return {OPTIMAL:"OPTIMAL",FEASIBLE:"FEASIBLE",
                 INFEASIBLE:"INFEASIBLE",UNKNOWN:"UNKNOWN"}.get(s,"?")
 
-    # ─── algorithme ───────────────────────────────────────────
+    # ─── algorithme principal ─────────────────────────────────
     def _solve(self, m: CpModel) -> int:
-        # Fixer constantes
+        # 1. Fixer les constantes (lb==ub)
         for v in m._vars:
             if v.lb==v.ub and v._val is None: v._val=v.lb
 
-        self._init(m)
-        self._propagate(m, 300)
+        # 2. PHASE CRITIQUE : assigner chaque tâche à UNE seule machine
+        #    avant tout scheduling (résout les ExactlyOne)
+        self._assign_machines(m)
 
-        t_lim = time.perf_counter() + self.parameters.max_time_in_seconds*0.7
-        self._ls(m, t_lim)
+        # 3. Initialiser les intervalles selon présent/absent
+        self._init_intervals(m)
+
+        # 4. Propagation initiale : liens s_opt==s + précédences
         self._propagate(m, 100)
 
+        # 5. Scheduling itératif : no-overlap + propagation
+        t_lim = time.perf_counter() + self.parameters.max_time_in_seconds * 0.8
+        for _ in range(20):
+            prev = self._snapshot(m)
+            self._schedule_noo(m)
+            self._propagate(m, 50)
+            self._ls(m, t_lim)
+            if self._snapshot(m) == prev:
+                break
+
+        # 6. Propagation finale
+        self._propagate(m, 50)
+
+        # 7. Calcul de l'objectif
         expr = m._obj["expr"] if m._obj else None
         if expr is not None:
             self._obj = float(expr.evaluate() if hasattr(expr,"evaluate") else _val(expr))
         return FEASIBLE
 
-    def _init(self, m: CpModel):
-        """Initialisation gloutonne EDD par groupe no-overlap."""
+    # ─── Phase 2 : affectation machine (ExactlyOne) ───────────
+    def _assign_machines(self, m: CpModel):
+        """
+        Pour chaque contrainte ExactlyOne (une tâche → une machine) :
+          - Si déjà décidé, fixer les autres à 0.
+          - Sinon, choisir la machine avec la charge la plus faible (greedy).
+
+        Le suivi de charge est fait par groupe no-overlap (= proxy de machine),
+        car chaque tâche a ses propres BoolVars distincts.
+        """
+        # Construire la map : id(BoolVar) → id(groupe no-overlap)
+        # → permet de partager la charge entre les tâches d'une même machine
+        bvar_to_noo: dict[int, int] = {}
         for c in m._cs:
             if c["t"] != "noo": continue
-            ivs = sorted(c["ivs"], key=lambda iv: (iv.start.lb, iv.size.lb))
+            noo_key = id(c)
+            for iv in c["ivs"]:
+                if iv.optional and iv.presence is not None:
+                    bvar_to_noo[id(iv.presence)] = noo_key
+
+        # Charge estimée par machine (indexée par id du groupe noo)
+        machine_load: dict[int, int] = {}
+
+        for c in m._cs:
+            if c["t"] != "eo": continue
+            bs = c["bs"]
+
+            # Déjà décidé ?
+            ones = [b for b in bs if b._val == 1]
+            if ones:
+                for b in bs:
+                    if b._val is None: b._val = 0
+                continue
+
+            # Choisir la machine la moins chargée
+            def load_of(b):
+                noo_id = bvar_to_noo.get(id(b), id(b))
+                return machine_load.get(noo_id, 0)
+
+            best_b = min(bs, key=load_of)
+            for b in bs:
+                b._val = 1 if b is best_b else 0
+
+            # Mettre à jour la charge de la machine choisie
+            noo_id = bvar_to_noo.get(id(best_b), id(best_b))
+            for iv in m._ivs:
+                if iv.optional and iv.presence is best_b:
+                    machine_load[noo_id] = machine_load.get(noo_id, 0) + iv.size.lb
+                    break
+
+    # ─── Phase 3 : initialisation des intervalles ─────────────
+    def _init_intervals(self, m: CpModel):
+        """Initialise les intervalles selon leur statut présent/absent."""
+        for iv in m._ivs:
+            sz = iv.size._val if iv.size._val is not None else iv.size.lb
+            iv.size._val = sz
+            if iv.is_present():
+                if iv.start._val is None: iv.start._val = iv.start.lb
+                if iv.end._val is None:   iv.end._val   = iv.start._val + sz
+            else:
+                # Absent : valeurs neutres (ne participent pas au no-overlap)
+                if iv.start._val is None: iv.start._val = iv.start.lb
+                if iv.end._val is None:   iv.end._val   = iv.start._val + sz
+
+    # ─── Phase 5a : scheduling no-overlap greedy ──────────────
+    def _schedule_noo(self, m: CpModel):
+        """
+        Pour chaque groupe no-overlap :
+          1. Ne retenir que les intervalles présents
+          2. Trier par (start.lb, valeur courante) — respecte la fenêtre au plus tôt
+          3. Empiler séquentiellement sans chevauchement
+        """
+        for c in m._cs:
+            if c["t"] != "noo": continue
+            ivs = [iv for iv in c["ivs"] if iv.is_present()]
+            if not ivs: continue
+            ivs.sort(key=lambda iv: (iv.start.lb, iv.start._val or 0))
             cur = 0
             for iv in ivs:
-                deb = max(cur, iv.start.lb)
-                sz  = iv.size.lb
+                deb = max(cur, iv.start.lb, iv.start._val or 0)
+                sz  = iv.size._val or iv.size.lb
                 iv.start._val = deb
                 iv.size._val  = sz
                 iv.end._val   = deb + sz
-                if iv.presence is not None and iv.presence._val is None:
-                    iv.presence._val = 1
                 cur = iv.end._val
-        # Intervalles non initialisés
-        for iv in m._ivs:
-            if iv.start._val is None:
-                iv.start._val = iv.start.lb
-                iv.size._val  = iv.size.lb
-                iv.end._val   = iv.start.lb + iv.size.lb
 
+    # ─── Snapshot pour détecter la convergence ────────────────
+    def _snapshot(self, m: CpModel):
+        return tuple(v._val for v in m._vars)
+
+    # ─── Propagation générale ─────────────────────────────────
     def _propagate(self, m: CpModel, max_iter: int):
         for _ in range(max_iter):
             changed = False
@@ -237,7 +343,7 @@ class CpSolver:
                         free = [b for b in bs if b._val is None]
                         if len(free)==1: free[0]._val=1; changed=True
 
-            # No-overlap
+            # No-overlap : résolution des chevauchements résiduels
             for c in m._cs:
                 if c["t"] != "noo": continue
                 ivs = sorted(
@@ -255,8 +361,9 @@ class CpSolver:
 
             if not changed: break
 
+    # ─── Phase 5b : local search 2-opt ────────────────────────
     def _ls(self, m: CpModel, t_lim: float):
-        """2-opt local search sur chaque groupe no-overlap."""
+        """2-opt local search sur chaque groupe no-overlap (présents seulement)."""
         for c in m._cs:
             if c["t"] != "noo": continue
             if time.perf_counter() > t_lim: break

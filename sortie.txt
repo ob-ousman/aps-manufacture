@@ -1,0 +1,1199 @@
+  ✅ Backend CP-SAT : OR-Tools (production)
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  PARC INDUSTRIEL — 24 machines / 6 gammes
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  Type                             N  IDs
+  ────────────────────────────────────────────────────────────────────
+  coupe                            3  MAS-137A, MAS-137B, MAS-115
+  debobinage                       4  DEB-A, DEB-B, DEB-C, DEB-D
+  decoupe_emporte_piece            2  DECOUPE-01, DECOUPE-02
+  extrusion                        1  EXTRU-01
+  gaufrage                         1  GAUF-01
+  impression_helio                 2  HELIO-A, HELIO-B
+  impression_offset                2  OFFSET-105, OFFSET-104
+  operations_manuelles             5  TABLE-1, TABLE-2, TABLE-3, TABLE-4, TABLE-5
+  refente                          4  REFT-ZQ, REFT-FQ13, REFT-FQ11, REFT-LB13
+
+  Total : 24 machines / 6 gammes
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  ANALYSE DE CHARGE — CALCUL HORIZON AUTOMATIQUE
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  OF         Produit                   Client                        Qté        Lot  Lots Urgence    Deadline
+  ──────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  OF-H001    ETI_BOISSON_HELIO         BRASSERIE NATIONALE       500,000    250,000     2 URGENT     09/03 14:11
+  OF-H002    ETI_BOISSON_HELIO         BRASSERIE NATIONALE       300,000    150,000     2 NORMAL     11/03 14:11
+  OF-HG001   ETI_COSMETIQUE_HELIO      COSMET SARL               200,000    100,000     2 ELEVE      10/03 14:11
+  OF-F001    FILM_SNACK                SNACK INDUSTRIE            80,000     40,000     2 CRITIQUE   09/03 14:11
+  OF-F002    FILM_LESSIVE              PROPRE & NET               50,000     25,000     2 NORMAL     12/03 14:11
+  OF-O001    ETI_SUPERMONT_OFFSET      S.A. SOURCE DU PAYS     2,000,000    500,000     4 ELEVE      11/03 14:11
+  OF-O002    ETI_NGOK_OFFSET           PAFIC SARL              1,000,000    500,000     2 URGENT     09/03 14:11
+  OF-OB001   BOITE_PHARMA              PHARMA PLUS               100,000     50,000     2 ELEVE      10/03 14:11
+  OF-R001    FILM_REFENTE              EMBAL STOCK                30,000     15,000     2 NORMAL     10/03 14:11
+
+  Type machine                   Charge (h)  Machines    Eff. (h)
+  ─────────────────────────────────────────────────────────────────
+  operations_manuelles                852.0         5       170.4 ← GOULOT
+  decoupe_emporte_piece                55.0         2        27.5
+  impression_offset                    29.5         2        14.7
+  impression_helio                     24.2         2        12.1
+  refente                               6.7         4         1.7
+  gaufrage                              6.7         1         6.7
+  coupe                                 5.0         3         1.7
+  extrusion                             4.3         1         4.3
+  debobinage                            2.1         4         0.5
+
+  Goulot : operations_manuelles → horizon calculé : 355h (14j 19h) [×1.8]
+  ℹ️  Horizon retenu : 355h / Calendrier : 90 jours
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  SCÉNARIO 1 — Planning nominal (9 OF)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+────────────────────────────────────────────────────────────────────────
+  SOLVER HEURISTIQUE
+────────────────────────────────────────────────────────────────────────
+
+  OF         Produit                   Client                        Qté        Lot  Lots Urgence    Deadline
+  ──────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  OF-H001    ETI_BOISSON_HELIO         BRASSERIE NATIONALE       500,000    250,000     2 URGENT     09/03 14:11
+  OF-H002    ETI_BOISSON_HELIO         BRASSERIE NATIONALE       300,000    150,000     2 NORMAL     11/03 14:11
+  OF-HG001   ETI_COSMETIQUE_HELIO      COSMET SARL               200,000    100,000     2 ELEVE      10/03 14:11
+  OF-F001    FILM_SNACK                SNACK INDUSTRIE            80,000     40,000     2 CRITIQUE   09/03 14:11
+  OF-F002    FILM_LESSIVE              PROPRE & NET               50,000     25,000     2 NORMAL     12/03 14:11
+  OF-O001    ETI_SUPERMONT_OFFSET      S.A. SOURCE DU PAYS     2,000,000    500,000     4 ELEVE      11/03 14:11
+  OF-O002    ETI_NGOK_OFFSET           PAFIC SARL              1,000,000    500,000     2 URGENT     09/03 14:11
+  OF-OB001   BOITE_PHARMA              PHARMA PLUS               100,000     50,000     2 ELEVE      10/03 14:11
+  OF-R001    FILM_REFENTE              EMBAL STOCK                30,000     15,000     2 NORMAL     10/03 14:11
+
+  🔧 Construction des tâches...
+
+  ───────────────────────────────────────────────────────
+  TÂCHES CONSTRUITES : 72
+  ───────────────────────────────────────────────────────
+
+  📋 OF-F001 → 8 tâches
+    ├─ OF-F001_5767be46_op10                  80min prod +   0min setup  machines: ['EXTRU-01']  
+    ├─ OF-F001_5767be46_op20                [HELIO-A:43min | HELIO-B:43min]  machines: ['HELIO-A', 'HELIO-B']    après: OF-F001_5767be46_op10
+    ├─ OF-F001_5767be46_op30                [REFT-ZQ:100min | REFT-FQ13:115min | REFT-FQ11:134min | REFT-LB13:115min]  machines: ['REFT-ZQ', 'REFT-FQ13', 'REFT-FQ11', 'REFT-LB13']    après: OF-F001_5767be46_op20
+    ├─ OF-F001_5767be46_op40                [TABLE-1:480min | TABLE-2:480min | TABLE-3:480min | TABLE-4:480min | TABLE-5:480min]  machines: ['TABLE-1', 'TABLE-2', 'TABLE-3', 'TABLE-4', 'TABLE-5']    après: OF-F001_5767be46_op30
+    ├─ OF-F001_9b2d9cba_op10                  80min prod +   0min setup  machines: ['EXTRU-01']  
+    ├─ OF-F001_9b2d9cba_op20                [HELIO-A:43min | HELIO-B:43min]  machines: ['HELIO-A', 'HELIO-B']    après: OF-F001_9b2d9cba_op10
+    ├─ OF-F001_9b2d9cba_op30                [REFT-ZQ:100min | REFT-FQ13:115min | REFT-FQ11:134min | REFT-LB13:115min]  machines: ['REFT-ZQ', 'REFT-FQ13', 'REFT-FQ11', 'REFT-LB13']    après: OF-F001_9b2d9cba_op20
+    ├─ OF-F001_9b2d9cba_op40                [TABLE-1:480min | TABLE-2:480min | TABLE-3:480min | TABLE-4:480min | TABLE-5:480min]  machines: ['TABLE-1', 'TABLE-2', 'TABLE-3', 'TABLE-4', 'TABLE-5']    après: OF-F001_9b2d9cba_op30
+
+  📋 OF-H001 → 8 tâches
+    ├─ OF-H001_a3dd1a34_op10                [DEB-A:30min | DEB-B:30min | DEB-C:30min | DEB-D:30min]  machines: ['DEB-A', 'DEB-B', 'DEB-C', 'DEB-D']  
+    ├─ OF-H001_a3dd1a34_op20                [HELIO-A:268min | HELIO-B:268min]  machines: ['HELIO-A', 'HELIO-B']    après: OF-H001_a3dd1a34_op10
+    ├─ OF-H001_a3dd1a34_op30                [DECOUPE-01:750min | DECOUPE-02:1001min]  machines: ['DECOUPE-01', 'DECOUPE-02']    après: OF-H001_a3dd1a34_op20
+    ├─ OF-H001_a3dd1a34_op40                [TABLE-1:3000min | TABLE-2:3000min | TABLE-3:3000min | TABLE-4:3000min | TABLE-5:3000min]  machines: ['TABLE-1', 'TABLE-2', 'TABLE-3', 'TABLE-4', 'TABLE-5']    après: OF-H001_a3dd1a34_op30
+    ├─ OF-H001_f42e5bbd_op10                [DEB-A:30min | DEB-B:30min | DEB-C:30min | DEB-D:30min]  machines: ['DEB-A', 'DEB-B', 'DEB-C', 'DEB-D']  
+    ├─ OF-H001_f42e5bbd_op20                [HELIO-A:268min | HELIO-B:268min]  machines: ['HELIO-A', 'HELIO-B']    après: OF-H001_f42e5bbd_op10
+    ├─ OF-H001_f42e5bbd_op30                [DECOUPE-01:750min | DECOUPE-02:1001min]  machines: ['DECOUPE-01', 'DECOUPE-02']    après: OF-H001_f42e5bbd_op20
+    ├─ OF-H001_f42e5bbd_op40                [TABLE-1:3000min | TABLE-2:3000min | TABLE-3:3000min | TABLE-4:3000min | TABLE-5:3000min]  machines: ['TABLE-1', 'TABLE-2', 'TABLE-3', 'TABLE-4', 'TABLE-5']    après: OF-H001_f42e5bbd_op30
+
+  📋 OF-O002 → 6 tâches
+    ├─ OF-O002_e5cd26e6_op10                [OFFSET-105:215min | OFFSET-104:247min]  machines: ['OFFSET-105', 'OFFSET-104']  
+    ├─ OF-O002_e5cd26e6_op20                [MAS-137A:50min | MAS-137B:50min | MAS-115:60min]  machines: ['MAS-137A', 'MAS-137B', 'MAS-115']    après: OF-O002_e5cd26e6_op10
+    ├─ OF-O002_e5cd26e6_op30                [TABLE-1:6000min | TABLE-2:6000min | TABLE-3:6000min | TABLE-4:6000min | TABLE-5:6000min]  machines: ['TABLE-1', 'TABLE-2', 'TABLE-3', 'TABLE-4', 'TABLE-5']    après: OF-O002_e5cd26e6_op20
+    ├─ OF-O002_95e713fb_op10                [OFFSET-105:215min | OFFSET-104:247min]  machines: ['OFFSET-105', 'OFFSET-104']  
+    ├─ OF-O002_95e713fb_op20                [MAS-137A:50min | MAS-137B:50min | MAS-115:60min]  machines: ['MAS-137A', 'MAS-137B', 'MAS-115']    après: OF-O002_95e713fb_op10
+    ├─ OF-O002_95e713fb_op30                [TABLE-1:6000min | TABLE-2:6000min | TABLE-3:6000min | TABLE-4:6000min | TABLE-5:6000min]  machines: ['TABLE-1', 'TABLE-2', 'TABLE-3', 'TABLE-4', 'TABLE-5']    après: OF-O002_95e713fb_op20
+
+  📋 OF-HG001 → 10 tâches
+    ├─ OF-HG001_0cf18f51_op10               [DEB-A:12min | DEB-B:12min | DEB-C:12min | DEB-D:12min]  machines: ['DEB-A', 'DEB-B', 'DEB-C', 'DEB-D']  
+    ├─ OF-HG001_0cf18f51_op20               [HELIO-A:108min | HELIO-B:108min]  machines: ['HELIO-A', 'HELIO-B']    après: OF-HG001_0cf18f51_op10
+    ├─ OF-HG001_0cf18f51_op30                200min prod +   0min setup  machines: ['GAUF-01']    après: OF-HG001_0cf18f51_op20
+    ├─ OF-HG001_0cf18f51_op40               [DECOUPE-01:300min | DECOUPE-02:400min]  machines: ['DECOUPE-01', 'DECOUPE-02']    après: OF-HG001_0cf18f51_op30
+    ├─ OF-HG001_0cf18f51_op50               [TABLE-1:1200min | TABLE-2:1200min | TABLE-3:1200min | TABLE-4:1200min | TABLE-5:1200min]  machines: ['TABLE-1', 'TABLE-2', 'TABLE-3', 'TABLE-4', 'TABLE-5']    après: OF-HG001_0cf18f51_op40
+    ├─ OF-HG001_0ff591d3_op10               [DEB-A:12min | DEB-B:12min | DEB-C:12min | DEB-D:12min]  machines: ['DEB-A', 'DEB-B', 'DEB-C', 'DEB-D']  
+    ├─ OF-HG001_0ff591d3_op20               [HELIO-A:108min | HELIO-B:108min]  machines: ['HELIO-A', 'HELIO-B']    après: OF-HG001_0ff591d3_op10
+    ├─ OF-HG001_0ff591d3_op30                200min prod +   0min setup  machines: ['GAUF-01']    après: OF-HG001_0ff591d3_op20
+    ├─ OF-HG001_0ff591d3_op40               [DECOUPE-01:300min | DECOUPE-02:400min]  machines: ['DECOUPE-01', 'DECOUPE-02']    après: OF-HG001_0ff591d3_op30
+    ├─ OF-HG001_0ff591d3_op50               [TABLE-1:1200min | TABLE-2:1200min | TABLE-3:1200min | TABLE-4:1200min | TABLE-5:1200min]  machines: ['TABLE-1', 'TABLE-2', 'TABLE-3', 'TABLE-4', 'TABLE-5']    après: OF-HG001_0ff591d3_op40
+
+  📋 OF-O001 → 12 tâches
+    ├─ OF-O001_094c662b_op10                [OFFSET-105:215min | OFFSET-104:247min]  machines: ['OFFSET-105', 'OFFSET-104']  
+    ├─ OF-O001_094c662b_op20                [MAS-137A:50min | MAS-137B:50min | MAS-115:60min]  machines: ['MAS-137A', 'MAS-137B', 'MAS-115']    après: OF-O001_094c662b_op10
+    ├─ OF-O001_094c662b_op30                [TABLE-1:6000min | TABLE-2:6000min | TABLE-3:6000min | TABLE-4:6000min | TABLE-5:6000min]  machines: ['TABLE-1', 'TABLE-2', 'TABLE-3', 'TABLE-4', 'TABLE-5']    après: OF-O001_094c662b_op20
+    ├─ OF-O001_66bb83d7_op10                [OFFSET-105:215min | OFFSET-104:247min]  machines: ['OFFSET-105', 'OFFSET-104']  
+    ├─ OF-O001_66bb83d7_op20                [MAS-137A:50min | MAS-137B:50min | MAS-115:60min]  machines: ['MAS-137A', 'MAS-137B', 'MAS-115']    après: OF-O001_66bb83d7_op10
+    ├─ OF-O001_66bb83d7_op30                [TABLE-1:6000min | TABLE-2:6000min | TABLE-3:6000min | TABLE-4:6000min | TABLE-5:6000min]  machines: ['TABLE-1', 'TABLE-2', 'TABLE-3', 'TABLE-4', 'TABLE-5']    après: OF-O001_66bb83d7_op20
+    ├─ OF-O001_bf48372f_op10                [OFFSET-105:215min | OFFSET-104:247min]  machines: ['OFFSET-105', 'OFFSET-104']  
+    ├─ OF-O001_bf48372f_op20                [MAS-137A:50min | MAS-137B:50min | MAS-115:60min]  machines: ['MAS-137A', 'MAS-137B', 'MAS-115']    après: OF-O001_bf48372f_op10
+    ├─ OF-O001_bf48372f_op30                [TABLE-1:6000min | TABLE-2:6000min | TABLE-3:6000min | TABLE-4:6000min | TABLE-5:6000min]  machines: ['TABLE-1', 'TABLE-2', 'TABLE-3', 'TABLE-4', 'TABLE-5']    après: OF-O001_bf48372f_op20
+    ├─ OF-O001_c1a5e975_op10                [OFFSET-105:215min | OFFSET-104:247min]  machines: ['OFFSET-105', 'OFFSET-104']  
+    ├─ OF-O001_c1a5e975_op20                [MAS-137A:50min | MAS-137B:50min | MAS-115:60min]  machines: ['MAS-137A', 'MAS-137B', 'MAS-115']    après: OF-O001_c1a5e975_op10
+    ├─ OF-O001_c1a5e975_op30                [TABLE-1:6000min | TABLE-2:6000min | TABLE-3:6000min | TABLE-4:6000min | TABLE-5:6000min]  machines: ['TABLE-1', 'TABLE-2', 'TABLE-3', 'TABLE-4', 'TABLE-5']    après: OF-O001_c1a5e975_op20
+
+  📋 OF-OB001 → 6 tâches
+    ├─ OF-OB001_58cb8292_op10               [OFFSET-105:22min | OFFSET-104:25min]  machines: ['OFFSET-105', 'OFFSET-104']  
+    ├─ OF-OB001_58cb8292_op20               [DECOUPE-01:150min | DECOUPE-02:200min]  machines: ['DECOUPE-01', 'DECOUPE-02']    après: OF-OB001_58cb8292_op10
+    ├─ OF-OB001_58cb8292_op30               [TABLE-1:600min | TABLE-2:600min | TABLE-3:600min | TABLE-4:600min | TABLE-5:600min]  machines: ['TABLE-1', 'TABLE-2', 'TABLE-3', 'TABLE-4', 'TABLE-5']    après: OF-OB001_58cb8292_op20
+    ├─ OF-OB001_bed5e7eb_op10               [OFFSET-105:22min | OFFSET-104:25min]  machines: ['OFFSET-105', 'OFFSET-104']  
+    ├─ OF-OB001_bed5e7eb_op20               [DECOUPE-01:150min | DECOUPE-02:200min]  machines: ['DECOUPE-01', 'DECOUPE-02']    après: OF-OB001_bed5e7eb_op10
+    ├─ OF-OB001_bed5e7eb_op30               [TABLE-1:600min | TABLE-2:600min | TABLE-3:600min | TABLE-4:600min | TABLE-5:600min]  machines: ['TABLE-1', 'TABLE-2', 'TABLE-3', 'TABLE-4', 'TABLE-5']    après: OF-OB001_bed5e7eb_op20
+
+  📋 OF-H002 → 8 tâches
+    ├─ OF-H002_2c97d86d_op10                [DEB-A:18min | DEB-B:18min | DEB-C:18min | DEB-D:18min]  machines: ['DEB-A', 'DEB-B', 'DEB-C', 'DEB-D']  
+    ├─ OF-H002_2c97d86d_op20                [HELIO-A:161min | HELIO-B:161min]  machines: ['HELIO-A', 'HELIO-B']    après: OF-H002_2c97d86d_op10
+    ├─ OF-H002_2c97d86d_op30                [DECOUPE-01:450min | DECOUPE-02:600min]  machines: ['DECOUPE-01', 'DECOUPE-02']    après: OF-H002_2c97d86d_op20
+    ├─ OF-H002_2c97d86d_op40                [TABLE-1:1800min | TABLE-2:1800min | TABLE-3:1800min | TABLE-4:1800min | TABLE-5:1800min]  machines: ['TABLE-1', 'TABLE-2', 'TABLE-3', 'TABLE-4', 'TABLE-5']    après: OF-H002_2c97d86d_op30
+    ├─ OF-H002_b83cd58a_op10                [DEB-A:18min | DEB-B:18min | DEB-C:18min | DEB-D:18min]  machines: ['DEB-A', 'DEB-B', 'DEB-C', 'DEB-D']  
+    ├─ OF-H002_b83cd58a_op20                [HELIO-A:161min | HELIO-B:161min]  machines: ['HELIO-A', 'HELIO-B']    après: OF-H002_b83cd58a_op10
+    ├─ OF-H002_b83cd58a_op30                [DECOUPE-01:450min | DECOUPE-02:600min]  machines: ['DECOUPE-01', 'DECOUPE-02']    après: OF-H002_b83cd58a_op20
+    ├─ OF-H002_b83cd58a_op40                [TABLE-1:1800min | TABLE-2:1800min | TABLE-3:1800min | TABLE-4:1800min | TABLE-5:1800min]  machines: ['TABLE-1', 'TABLE-2', 'TABLE-3', 'TABLE-4', 'TABLE-5']    après: OF-H002_b83cd58a_op30
+
+  📋 OF-F002 → 8 tâches
+    ├─ OF-F002_8d57bb72_op10                  50min prod +   0min setup  machines: ['EXTRU-01']  
+    ├─ OF-F002_8d57bb72_op20                [HELIO-A:27min | HELIO-B:27min]  machines: ['HELIO-A', 'HELIO-B']    après: OF-F002_8d57bb72_op10
+    ├─ OF-F002_8d57bb72_op30                [REFT-ZQ:63min | REFT-FQ13:72min | REFT-FQ11:84min | REFT-LB13:72min]  machines: ['REFT-ZQ', 'REFT-FQ13', 'REFT-FQ11', 'REFT-LB13']    après: OF-F002_8d57bb72_op20
+    ├─ OF-F002_8d57bb72_op40                [TABLE-1:300min | TABLE-2:300min | TABLE-3:300min | TABLE-4:300min | TABLE-5:300min]  machines: ['TABLE-1', 'TABLE-2', 'TABLE-3', 'TABLE-4', 'TABLE-5']    après: OF-F002_8d57bb72_op30
+    ├─ OF-F002_90ee78fb_op10                  50min prod +   0min setup  machines: ['EXTRU-01']  
+    ├─ OF-F002_90ee78fb_op20                [HELIO-A:27min | HELIO-B:27min]  machines: ['HELIO-A', 'HELIO-B']    après: OF-F002_90ee78fb_op10
+    ├─ OF-F002_90ee78fb_op30                [REFT-ZQ:63min | REFT-FQ13:72min | REFT-FQ11:84min | REFT-LB13:72min]  machines: ['REFT-ZQ', 'REFT-FQ13', 'REFT-FQ11', 'REFT-LB13']    après: OF-F002_90ee78fb_op20
+    ├─ OF-F002_90ee78fb_op40                [TABLE-1:300min | TABLE-2:300min | TABLE-3:300min | TABLE-4:300min | TABLE-5:300min]  machines: ['TABLE-1', 'TABLE-2', 'TABLE-3', 'TABLE-4', 'TABLE-5']    après: OF-F002_90ee78fb_op30
+
+  📋 OF-R001 → 6 tâches
+    ├─ OF-R001_be37cb3f_op10                [DEB-A:2min | DEB-B:2min | DEB-C:2min | DEB-D:2min]  machines: ['DEB-A', 'DEB-B', 'DEB-C', 'DEB-D']  
+    ├─ OF-R001_be37cb3f_op20                [REFT-ZQ:38min | REFT-FQ13:43min | REFT-FQ11:50min | REFT-LB13:43min]  machines: ['REFT-ZQ', 'REFT-FQ13', 'REFT-FQ11', 'REFT-LB13']    après: OF-R001_be37cb3f_op10
+    ├─ OF-R001_be37cb3f_op30                [TABLE-1:180min | TABLE-2:180min | TABLE-3:180min | TABLE-4:180min | TABLE-5:180min]  machines: ['TABLE-1', 'TABLE-2', 'TABLE-3', 'TABLE-4', 'TABLE-5']    après: OF-R001_be37cb3f_op20
+    ├─ OF-R001_98fb07c4_op10                [DEB-A:2min | DEB-B:2min | DEB-C:2min | DEB-D:2min]  machines: ['DEB-A', 'DEB-B', 'DEB-C', 'DEB-D']  
+    ├─ OF-R001_98fb07c4_op20                [REFT-ZQ:38min | REFT-FQ13:43min | REFT-FQ11:50min | REFT-LB13:43min]  machines: ['REFT-ZQ', 'REFT-FQ13', 'REFT-FQ11', 'REFT-LB13']    après: OF-R001_98fb07c4_op10
+    ├─ OF-R001_98fb07c4_op30                [TABLE-1:180min | TABLE-2:180min | TABLE-3:180min | TABLE-4:180min | TABLE-5:180min]  machines: ['TABLE-1', 'TABLE-2', 'TABLE-3', 'TABLE-4', 'TABLE-5']    après: OF-R001_98fb07c4_op20
+
+  ⚙️  Phase 1 : Priority Dispatching...
+  ⚙️  Phase 2 : Local Search (500 iters)...
+     Score initial : 3174 → final : 3174 (amélioration : 0)
+
+────────────────────────────────────────────────────────────
+  RÉSULTAT DU PLANNING
+────────────────────────────────────────────────────────────
+  Stratégie      : Priority Dispatching + Local Search
+  Makespan       : 52h 53min
+  OF en retard   : 0
+  Retard cumulé  : 0h 0min
+  Temps calcul   : 189.147s
+  Itérations     : 500
+
+  Utilisation machines :
+    DEB-A    [░░░░░░░░░░░░░░░░░░░░] 2.9%
+    DEB-B    [░░░░░░░░░░░░░░░░░░░░] 2.9%
+    DEB-C    [░░░░░░░░░░░░░░░░░░░░] 0.0%
+    DEB-D    [░░░░░░░░░░░░░░░░░░░░] 0.0%
+    DECOUPE-01 [██████████░░░░░░░░░░] 54.8%
+    DECOUPE-02 [█████░░░░░░░░░░░░░░░] 26.6%
+    EXTRU-01 [███░░░░░░░░░░░░░░░░░] 19.5%
+    GAUF-01  [░░░░░░░░░░░░░░░░░░░░] 0.0%
+    HELIO-A  [██████░░░░░░░░░░░░░░] 34.0%
+    HELIO-B  [█████░░░░░░░░░░░░░░░] 27.5%
+    MAS-115  [░░░░░░░░░░░░░░░░░░░░] 0.0%
+    MAS-137A [█░░░░░░░░░░░░░░░░░░░] 5.7%
+    MAS-137B [░░░░░░░░░░░░░░░░░░░░] 1.6%
+    OFFSET-104 [████░░░░░░░░░░░░░░░░] 21.0%
+    OFFSET-105 [███░░░░░░░░░░░░░░░░░] 18.9%
+    REFT-FQ11 [░░░░░░░░░░░░░░░░░░░░] 1.6%
+    REFT-FQ13 [░░░░░░░░░░░░░░░░░░░░] 1.3%
+    REFT-LB13 [░░░░░░░░░░░░░░░░░░░░] 0.0%
+    REFT-ZQ  [██░░░░░░░░░░░░░░░░░░] 13.0%
+    TABLE-1  [████░░░░░░░░░░░░░░░░] 24.7%
+    TABLE-2  [████░░░░░░░░░░░░░░░░] 24.7%
+    TABLE-3  [█░░░░░░░░░░░░░░░░░░░] 5.7%
+    TABLE-4  [█░░░░░░░░░░░░░░░░░░░] 5.7%
+    TABLE-5  [░░░░░░░░░░░░░░░░░░░░] 0.0%
+
+  ⚠️  Avertissements :
+    Tâche non planifiée : OF-H001_a3dd1a34_op40 (vérifier machines/quarts)
+    Tâche non planifiée : OF-H001_f42e5bbd_op40 (vérifier machines/quarts)
+    Tâche non planifiée : OF-O002_e5cd26e6_op30 (vérifier machines/quarts)
+    Tâche non planifiée : OF-O002_95e713fb_op30 (vérifier machines/quarts)
+    Tâche non planifiée : OF-HG001_0cf18f51_op30 (vérifier machines/quarts)
+    Tâche non planifiée : OF-HG001_0cf18f51_op40 (vérifier machines/quarts)
+    Tâche non planifiée : OF-HG001_0cf18f51_op50 (vérifier machines/quarts)
+    Tâche non planifiée : OF-HG001_0ff591d3_op30 (vérifier machines/quarts)
+    Tâche non planifiée : OF-HG001_0ff591d3_op40 (vérifier machines/quarts)
+    Tâche non planifiée : OF-HG001_0ff591d3_op50 (vérifier machines/quarts)
+    Tâche non planifiée : OF-O001_094c662b_op30 (vérifier machines/quarts)
+    Tâche non planifiée : OF-O001_66bb83d7_op30 (vérifier machines/quarts)
+    Tâche non planifiée : OF-O001_bf48372f_op10 (vérifier machines/quarts)
+    Tâche non planifiée : OF-O001_bf48372f_op20 (vérifier machines/quarts)
+    Tâche non planifiée : OF-O001_bf48372f_op30 (vérifier machines/quarts)
+    Tâche non planifiée : OF-O001_c1a5e975_op10 (vérifier machines/quarts)
+    Tâche non planifiée : OF-O001_c1a5e975_op20 (vérifier machines/quarts)
+    Tâche non planifiée : OF-O001_c1a5e975_op30 (vérifier machines/quarts)
+    Tâche non planifiée : OF-OB001_58cb8292_op30 (vérifier machines/quarts)
+    Tâche non planifiée : OF-OB001_bed5e7eb_op30 (vérifier machines/quarts)
+    Tâche non planifiée : OF-H002_2c97d86d_op30 (vérifier machines/quarts)
+    Tâche non planifiée : OF-H002_2c97d86d_op40 (vérifier machines/quarts)
+    Tâche non planifiée : OF-H002_b83cd58a_op40 (vérifier machines/quarts)
+────────────────────────────────────────────────────────────
+
+────────────────────────────────────────────────────────────
+  RÉSULTAT DU PLANNING
+────────────────────────────────────────────────────────────
+  Stratégie      : Priority Dispatching + Local Search
+  Makespan       : 52h 53min
+  OF en retard   : 0
+  Retard cumulé  : 0h 0min
+  Temps calcul   : 189.147s
+  Itérations     : 500
+
+  Utilisation machines :
+    DEB-A    [░░░░░░░░░░░░░░░░░░░░] 2.9%
+    DEB-B    [░░░░░░░░░░░░░░░░░░░░] 2.9%
+    DEB-C    [░░░░░░░░░░░░░░░░░░░░] 0.0%
+    DEB-D    [░░░░░░░░░░░░░░░░░░░░] 0.0%
+    DECOUPE-01 [██████████░░░░░░░░░░] 54.8%
+    DECOUPE-02 [█████░░░░░░░░░░░░░░░] 26.6%
+    EXTRU-01 [███░░░░░░░░░░░░░░░░░] 19.5%
+    GAUF-01  [░░░░░░░░░░░░░░░░░░░░] 0.0%
+    HELIO-A  [██████░░░░░░░░░░░░░░] 34.0%
+    HELIO-B  [█████░░░░░░░░░░░░░░░] 27.5%
+    MAS-115  [░░░░░░░░░░░░░░░░░░░░] 0.0%
+    MAS-137A [█░░░░░░░░░░░░░░░░░░░] 5.7%
+    MAS-137B [░░░░░░░░░░░░░░░░░░░░] 1.6%
+    OFFSET-104 [████░░░░░░░░░░░░░░░░] 21.0%
+    OFFSET-105 [███░░░░░░░░░░░░░░░░░] 18.9%
+    REFT-FQ11 [░░░░░░░░░░░░░░░░░░░░] 1.6%
+    REFT-FQ13 [░░░░░░░░░░░░░░░░░░░░] 1.3%
+    REFT-LB13 [░░░░░░░░░░░░░░░░░░░░] 0.0%
+    REFT-ZQ  [██░░░░░░░░░░░░░░░░░░] 13.0%
+    TABLE-1  [████░░░░░░░░░░░░░░░░] 24.7%
+    TABLE-2  [████░░░░░░░░░░░░░░░░] 24.7%
+    TABLE-3  [█░░░░░░░░░░░░░░░░░░░] 5.7%
+    TABLE-4  [█░░░░░░░░░░░░░░░░░░░] 5.7%
+    TABLE-5  [░░░░░░░░░░░░░░░░░░░░] 0.0%
+
+  ⚠️  Avertissements :
+    Tâche non planifiée : OF-H001_a3dd1a34_op40 (vérifier machines/quarts)
+    Tâche non planifiée : OF-H001_f42e5bbd_op40 (vérifier machines/quarts)
+    Tâche non planifiée : OF-O002_e5cd26e6_op30 (vérifier machines/quarts)
+    Tâche non planifiée : OF-O002_95e713fb_op30 (vérifier machines/quarts)
+    Tâche non planifiée : OF-HG001_0cf18f51_op30 (vérifier machines/quarts)
+    Tâche non planifiée : OF-HG001_0cf18f51_op40 (vérifier machines/quarts)
+    Tâche non planifiée : OF-HG001_0cf18f51_op50 (vérifier machines/quarts)
+    Tâche non planifiée : OF-HG001_0ff591d3_op30 (vérifier machines/quarts)
+    Tâche non planifiée : OF-HG001_0ff591d3_op40 (vérifier machines/quarts)
+    Tâche non planifiée : OF-HG001_0ff591d3_op50 (vérifier machines/quarts)
+    Tâche non planifiée : OF-O001_094c662b_op30 (vérifier machines/quarts)
+    Tâche non planifiée : OF-O001_66bb83d7_op30 (vérifier machines/quarts)
+    Tâche non planifiée : OF-O001_bf48372f_op10 (vérifier machines/quarts)
+    Tâche non planifiée : OF-O001_bf48372f_op20 (vérifier machines/quarts)
+    Tâche non planifiée : OF-O001_bf48372f_op30 (vérifier machines/quarts)
+    Tâche non planifiée : OF-O001_c1a5e975_op10 (vérifier machines/quarts)
+    Tâche non planifiée : OF-O001_c1a5e975_op20 (vérifier machines/quarts)
+    Tâche non planifiée : OF-O001_c1a5e975_op30 (vérifier machines/quarts)
+    Tâche non planifiée : OF-OB001_58cb8292_op30 (vérifier machines/quarts)
+    Tâche non planifiée : OF-OB001_bed5e7eb_op30 (vérifier machines/quarts)
+    Tâche non planifiée : OF-H002_2c97d86d_op30 (vérifier machines/quarts)
+    Tâche non planifiée : OF-H002_2c97d86d_op40 (vérifier machines/quarts)
+    Tâche non planifiée : OF-H002_b83cd58a_op40 (vérifier machines/quarts)
+────────────────────────────────────────────────────────────
+
+════════════════════════════════════════════════════════════════════════════
+  DIAGRAMME DE GANTT — 07/03 14:11 → 09/03 19:05
+  Légende :   ██ OF-F001  ▓▓ OF-F002  ▒▒ OF-H001  ░░ OF-H002  ■■ OF-HG001  □□ OF-O001  ▪▪ OF-O002  ▫▫ OF-OB001  ██ OF-R001
+════════════════════════════════════════════════════════════════════════════
+  DEB-A    |0 o     0 o                                                             |
+  DEB-B    |0 o     0 o                                                             |
+  DECOUPE-01 |      ▒▒▒▒[001op30]▒▒▒▒▒▒▒▒▒[001op30]▒▒[001op2                          |
+  DECOUPE-02 |      01op2            ░░░[002op30]░░░                                  |
+  EXTRU-01 |001op1                          02[002op                                |
+  HELIO-A  | o    1[001[001o[002op2             2[0 2op                             |
+  HELIO-B  |001op2[001op2[002op2                                                    |
+  MAS-137A |    o        01o                                                        |
+  MAS-137B |     o                                                                  |
+  OFFSET-104 |02[001o[001op10                                                         |
+  OFFSET-105 |0[001[001op10                                                           |
+  REFT-FQ11 |           o                                                            |
+  REFT-FQ13 |           o                                                            |
+  REFT-ZQ  |  1op    1op                           2[  2o                           |
+  TABLE-1  |                                █[001op40]█                      002op40|
+  TABLE-2  |                                █[001op40]█                      002op40|
+  TABLE-3  |                                01op                                    |
+  TABLE-4  |                                01op                                    |
+           |14:11         00:45         11:20          21:55         08:3019:05|
+════════════════════════════════════════════════════════════════════════════
+
+
+────────────────────────────────────────────────────────────────────────
+  DIAGNOSTIC — Heuristique
+────────────────────────────────────────────────────────────────────────
+
+  KPI                                            Valeur
+  ──────────────────────────────────────────────────────
+  Makespan total                                 52.9h
+  OF planifiés OK                                     3
+  OF en retard                                        0
+  OF non planifiés                                    6
+  Retard cumulé                                   0.0h
+
+  🚨 ALERTES :
+  ❌ 23 tâches non planifiées sur 6 OF : OF-H002, OF-H001, OF-OB001, OF-O002, OF-O001, OF-HG001. Cause probable : horizon trop court.
+
+  📋 PLANNING PAR OF :
+  OF         Produit                         Début             Fin        Statut    Retard  Machines
+  ─────────────────────────────────────────────────────────────────────────────────────────────────────────
+  OF-F001    FILM_SNACK             07/03/2026 14:11  08/03/2026 22:00          ✅ OK         —  HELIO-A, TABLE-2, TABLE-1, E
+  OF-H001    ETI_BOISSON_HELIO      07/03/2026 14:11  08/03/2026 20:53          ✅ OK         —  HELIO-B, DEB-A, DECOUPE-01, 
+  OF-O002    ETI_NGOK_OFFSET        07/03/2026 14:11  07/03/2026 19:07          ✅ OK         —  MAS-137B, OFFSET-105, MAS-13
+  OF-HG001   ETI_COSMETIQUE_HELIO   07/03/2026 16:11  08/03/2026 03:37          ✅ OK         —  DEB-B, DEB-A, HELIO-A
+  OF-O001    ETI_SUPERMONT_OFFSET   07/03/2026 19:06  08/03/2026 02:22          ✅ OK         —  OFFSET-105, MAS-137A, OFFSET
+  OF-OB001   BOITE_PHARMA           07/03/2026 17:45  09/03/2026 00:08          ✅ OK         —  OFFSET-105, DECOUPE-01, OFFS
+  OF-H002    ETI_BOISSON_HELIO      07/03/2026 20:11  08/03/2026 18:32          ✅ OK         —  DEB-A, HELIO-A, DEB-B, DECOU
+  OF-F002    FILM_LESSIVE           08/03/2026 14:11  09/03/2026 19:05          ✅ OK         —  HELIO-A, TABLE-2, TABLE-1, E
+  OF-R001    FILM_REFENTE           07/03/2026 22:11  08/03/2026 17:00          ✅ OK         —  DEB-A, TABLE-4, TABLE-3, REF
+
+  🔵 SOUS-UTILISÉES (< 20%) :
+     EXTRU-01       extrusion                       19.5%
+     OFFSET-105     impression_offset               18.9%
+     REFT-ZQ        refente                         13.0%
+     MAS-137A       coupe                            5.7%
+     TABLE-3        operations_manuelles             5.7%
+     TABLE-4        operations_manuelles             5.7%
+     DEB-A          debobinage                       2.9%
+     DEB-B          debobinage                       2.9%
+     REFT-FQ11      refente                          1.6%
+     MAS-137B       coupe                            1.6%
+     REFT-FQ13      refente                          1.3%
+
+  💡 RECOMMANDATIONS (2) :
+
+  [1] OF non planifiés : OF-H002, OF-H001, OF-OB001, OF-O002, OF-O001, OF-HG001. → Augmenter horizon_heures ou réduire les quantités.
+
+  [2] Machines chargées sans quart de nuit : DECOUPE-01. → Activer TypeQuart.NUIT = +8h/jour de capacité.
+
+────────────────────────────────────────────────────────────────────────
+  SOLVER CP-SAT
+────────────────────────────────────────────────────────────────────────
+
+  OF         Produit                   Client                        Qté        Lot  Lots Urgence    Deadline
+  ──────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  OF-H001    ETI_BOISSON_HELIO         BRASSERIE NATIONALE       500,000    250,000     2 URGENT     09/03 14:11
+  OF-H002    ETI_BOISSON_HELIO         BRASSERIE NATIONALE       300,000    150,000     2 NORMAL     11/03 14:11
+  OF-HG001   ETI_COSMETIQUE_HELIO      COSMET SARL               200,000    100,000     2 ELEVE      10/03 14:11
+  OF-F001    FILM_SNACK                SNACK INDUSTRIE            80,000     40,000     2 CRITIQUE   09/03 14:11
+  OF-F002    FILM_LESSIVE              PROPRE & NET               50,000     25,000     2 NORMAL     12/03 14:11
+  OF-O001    ETI_SUPERMONT_OFFSET      S.A. SOURCE DU PAYS     2,000,000    500,000     4 ELEVE      11/03 14:11
+  OF-O002    ETI_NGOK_OFFSET           PAFIC SARL              1,000,000    500,000     2 URGENT     09/03 14:11
+  OF-OB001   BOITE_PHARMA              PHARMA PLUS               100,000     50,000     2 ELEVE      10/03 14:11
+  OF-R001    FILM_REFENTE              EMBAL STOCK                30,000     15,000     2 NORMAL     10/03 14:11
+
+  🔧 Construction des tâches (CP-SAT)...
+
+  ───────────────────────────────────────────────────────
+  TÂCHES CONSTRUITES : 72
+  ───────────────────────────────────────────────────────
+
+  📋 OF-F001 → 8 tâches
+    ├─ OF-F001_f5d31497_op10                  80min prod +   0min setup  machines: ['EXTRU-01']  
+    ├─ OF-F001_f5d31497_op20                [HELIO-A:43min | HELIO-B:43min]  machines: ['HELIO-A', 'HELIO-B']    après: OF-F001_f5d31497_op10
+    ├─ OF-F001_f5d31497_op30                [REFT-ZQ:100min | REFT-FQ13:115min | REFT-FQ11:134min | REFT-LB13:115min]  machines: ['REFT-ZQ', 'REFT-FQ13', 'REFT-FQ11', 'REFT-LB13']    après: OF-F001_f5d31497_op20
+    ├─ OF-F001_f5d31497_op40                [TABLE-1:480min | TABLE-2:480min | TABLE-3:480min | TABLE-4:480min | TABLE-5:480min]  machines: ['TABLE-1', 'TABLE-2', 'TABLE-3', 'TABLE-4', 'TABLE-5']    après: OF-F001_f5d31497_op30
+    ├─ OF-F001_b120f8c7_op10                  80min prod +   0min setup  machines: ['EXTRU-01']  
+    ├─ OF-F001_b120f8c7_op20                [HELIO-A:43min | HELIO-B:43min]  machines: ['HELIO-A', 'HELIO-B']    après: OF-F001_b120f8c7_op10
+    ├─ OF-F001_b120f8c7_op30                [REFT-ZQ:100min | REFT-FQ13:115min | REFT-FQ11:134min | REFT-LB13:115min]  machines: ['REFT-ZQ', 'REFT-FQ13', 'REFT-FQ11', 'REFT-LB13']    après: OF-F001_b120f8c7_op20
+    ├─ OF-F001_b120f8c7_op40                [TABLE-1:480min | TABLE-2:480min | TABLE-3:480min | TABLE-4:480min | TABLE-5:480min]  machines: ['TABLE-1', 'TABLE-2', 'TABLE-3', 'TABLE-4', 'TABLE-5']    après: OF-F001_b120f8c7_op30
+
+  📋 OF-H001 → 8 tâches
+    ├─ OF-H001_39f2a26e_op10                [DEB-A:30min | DEB-B:30min | DEB-C:30min | DEB-D:30min]  machines: ['DEB-A', 'DEB-B', 'DEB-C', 'DEB-D']  
+    ├─ OF-H001_39f2a26e_op20                [HELIO-A:268min | HELIO-B:268min]  machines: ['HELIO-A', 'HELIO-B']    après: OF-H001_39f2a26e_op10
+    ├─ OF-H001_39f2a26e_op30                [DECOUPE-01:750min | DECOUPE-02:1001min]  machines: ['DECOUPE-01', 'DECOUPE-02']    après: OF-H001_39f2a26e_op20
+    ├─ OF-H001_39f2a26e_op40                [TABLE-1:3000min | TABLE-2:3000min | TABLE-3:3000min | TABLE-4:3000min | TABLE-5:3000min]  machines: ['TABLE-1', 'TABLE-2', 'TABLE-3', 'TABLE-4', 'TABLE-5']    après: OF-H001_39f2a26e_op30
+    ├─ OF-H001_f56812b6_op10                [DEB-A:30min | DEB-B:30min | DEB-C:30min | DEB-D:30min]  machines: ['DEB-A', 'DEB-B', 'DEB-C', 'DEB-D']  
+    ├─ OF-H001_f56812b6_op20                [HELIO-A:268min | HELIO-B:268min]  machines: ['HELIO-A', 'HELIO-B']    après: OF-H001_f56812b6_op10
+    ├─ OF-H001_f56812b6_op30                [DECOUPE-01:750min | DECOUPE-02:1001min]  machines: ['DECOUPE-01', 'DECOUPE-02']    après: OF-H001_f56812b6_op20
+    ├─ OF-H001_f56812b6_op40                [TABLE-1:3000min | TABLE-2:3000min | TABLE-3:3000min | TABLE-4:3000min | TABLE-5:3000min]  machines: ['TABLE-1', 'TABLE-2', 'TABLE-3', 'TABLE-4', 'TABLE-5']    après: OF-H001_f56812b6_op30
+
+  📋 OF-O002 → 6 tâches
+    ├─ OF-O002_021fe340_op10                [OFFSET-105:215min | OFFSET-104:247min]  machines: ['OFFSET-105', 'OFFSET-104']  
+    ├─ OF-O002_021fe340_op20                [MAS-137A:50min | MAS-137B:50min | MAS-115:60min]  machines: ['MAS-137A', 'MAS-137B', 'MAS-115']    après: OF-O002_021fe340_op10
+    ├─ OF-O002_021fe340_op30                [TABLE-1:6000min | TABLE-2:6000min | TABLE-3:6000min | TABLE-4:6000min | TABLE-5:6000min]  machines: ['TABLE-1', 'TABLE-2', 'TABLE-3', 'TABLE-4', 'TABLE-5']    après: OF-O002_021fe340_op20
+    ├─ OF-O002_b987a71a_op10                [OFFSET-105:215min | OFFSET-104:247min]  machines: ['OFFSET-105', 'OFFSET-104']  
+    ├─ OF-O002_b987a71a_op20                [MAS-137A:50min | MAS-137B:50min | MAS-115:60min]  machines: ['MAS-137A', 'MAS-137B', 'MAS-115']    après: OF-O002_b987a71a_op10
+    ├─ OF-O002_b987a71a_op30                [TABLE-1:6000min | TABLE-2:6000min | TABLE-3:6000min | TABLE-4:6000min | TABLE-5:6000min]  machines: ['TABLE-1', 'TABLE-2', 'TABLE-3', 'TABLE-4', 'TABLE-5']    après: OF-O002_b987a71a_op20
+
+  📋 OF-HG001 → 10 tâches
+    ├─ OF-HG001_8650f454_op10               [DEB-A:12min | DEB-B:12min | DEB-C:12min | DEB-D:12min]  machines: ['DEB-A', 'DEB-B', 'DEB-C', 'DEB-D']  
+    ├─ OF-HG001_8650f454_op20               [HELIO-A:108min | HELIO-B:108min]  machines: ['HELIO-A', 'HELIO-B']    après: OF-HG001_8650f454_op10
+    ├─ OF-HG001_8650f454_op30                200min prod +   0min setup  machines: ['GAUF-01']    après: OF-HG001_8650f454_op20
+    ├─ OF-HG001_8650f454_op40               [DECOUPE-01:300min | DECOUPE-02:400min]  machines: ['DECOUPE-01', 'DECOUPE-02']    après: OF-HG001_8650f454_op30
+    ├─ OF-HG001_8650f454_op50               [TABLE-1:1200min | TABLE-2:1200min | TABLE-3:1200min | TABLE-4:1200min | TABLE-5:1200min]  machines: ['TABLE-1', 'TABLE-2', 'TABLE-3', 'TABLE-4', 'TABLE-5']    après: OF-HG001_8650f454_op40
+    ├─ OF-HG001_6daef407_op10               [DEB-A:12min | DEB-B:12min | DEB-C:12min | DEB-D:12min]  machines: ['DEB-A', 'DEB-B', 'DEB-C', 'DEB-D']  
+    ├─ OF-HG001_6daef407_op20               [HELIO-A:108min | HELIO-B:108min]  machines: ['HELIO-A', 'HELIO-B']    après: OF-HG001_6daef407_op10
+    ├─ OF-HG001_6daef407_op30                200min prod +   0min setup  machines: ['GAUF-01']    après: OF-HG001_6daef407_op20
+    ├─ OF-HG001_6daef407_op40               [DECOUPE-01:300min | DECOUPE-02:400min]  machines: ['DECOUPE-01', 'DECOUPE-02']    après: OF-HG001_6daef407_op30
+    ├─ OF-HG001_6daef407_op50               [TABLE-1:1200min | TABLE-2:1200min | TABLE-3:1200min | TABLE-4:1200min | TABLE-5:1200min]  machines: ['TABLE-1', 'TABLE-2', 'TABLE-3', 'TABLE-4', 'TABLE-5']    après: OF-HG001_6daef407_op40
+
+  📋 OF-O001 → 12 tâches
+    ├─ OF-O001_bc539d4d_op10                [OFFSET-105:215min | OFFSET-104:247min]  machines: ['OFFSET-105', 'OFFSET-104']  
+    ├─ OF-O001_bc539d4d_op20                [MAS-137A:50min | MAS-137B:50min | MAS-115:60min]  machines: ['MAS-137A', 'MAS-137B', 'MAS-115']    après: OF-O001_bc539d4d_op10
+    ├─ OF-O001_bc539d4d_op30                [TABLE-1:6000min | TABLE-2:6000min | TABLE-3:6000min | TABLE-4:6000min | TABLE-5:6000min]  machines: ['TABLE-1', 'TABLE-2', 'TABLE-3', 'TABLE-4', 'TABLE-5']    après: OF-O001_bc539d4d_op20
+    ├─ OF-O001_9d382018_op10                [OFFSET-105:215min | OFFSET-104:247min]  machines: ['OFFSET-105', 'OFFSET-104']  
+    ├─ OF-O001_9d382018_op20                [MAS-137A:50min | MAS-137B:50min | MAS-115:60min]  machines: ['MAS-137A', 'MAS-137B', 'MAS-115']    après: OF-O001_9d382018_op10
+    ├─ OF-O001_9d382018_op30                [TABLE-1:6000min | TABLE-2:6000min | TABLE-3:6000min | TABLE-4:6000min | TABLE-5:6000min]  machines: ['TABLE-1', 'TABLE-2', 'TABLE-3', 'TABLE-4', 'TABLE-5']    après: OF-O001_9d382018_op20
+    ├─ OF-O001_25a22102_op10                [OFFSET-105:215min | OFFSET-104:247min]  machines: ['OFFSET-105', 'OFFSET-104']  
+    ├─ OF-O001_25a22102_op20                [MAS-137A:50min | MAS-137B:50min | MAS-115:60min]  machines: ['MAS-137A', 'MAS-137B', 'MAS-115']    après: OF-O001_25a22102_op10
+    ├─ OF-O001_25a22102_op30                [TABLE-1:6000min | TABLE-2:6000min | TABLE-3:6000min | TABLE-4:6000min | TABLE-5:6000min]  machines: ['TABLE-1', 'TABLE-2', 'TABLE-3', 'TABLE-4', 'TABLE-5']    après: OF-O001_25a22102_op20
+    ├─ OF-O001_f63e45ae_op10                [OFFSET-105:215min | OFFSET-104:247min]  machines: ['OFFSET-105', 'OFFSET-104']  
+    ├─ OF-O001_f63e45ae_op20                [MAS-137A:50min | MAS-137B:50min | MAS-115:60min]  machines: ['MAS-137A', 'MAS-137B', 'MAS-115']    après: OF-O001_f63e45ae_op10
+    ├─ OF-O001_f63e45ae_op30                [TABLE-1:6000min | TABLE-2:6000min | TABLE-3:6000min | TABLE-4:6000min | TABLE-5:6000min]  machines: ['TABLE-1', 'TABLE-2', 'TABLE-3', 'TABLE-4', 'TABLE-5']    après: OF-O001_f63e45ae_op20
+
+  📋 OF-OB001 → 6 tâches
+    ├─ OF-OB001_82bf620d_op10               [OFFSET-105:22min | OFFSET-104:25min]  machines: ['OFFSET-105', 'OFFSET-104']  
+    ├─ OF-OB001_82bf620d_op20               [DECOUPE-01:150min | DECOUPE-02:200min]  machines: ['DECOUPE-01', 'DECOUPE-02']    après: OF-OB001_82bf620d_op10
+    ├─ OF-OB001_82bf620d_op30               [TABLE-1:600min | TABLE-2:600min | TABLE-3:600min | TABLE-4:600min | TABLE-5:600min]  machines: ['TABLE-1', 'TABLE-2', 'TABLE-3', 'TABLE-4', 'TABLE-5']    après: OF-OB001_82bf620d_op20
+    ├─ OF-OB001_4c1a7fe4_op10               [OFFSET-105:22min | OFFSET-104:25min]  machines: ['OFFSET-105', 'OFFSET-104']  
+    ├─ OF-OB001_4c1a7fe4_op20               [DECOUPE-01:150min | DECOUPE-02:200min]  machines: ['DECOUPE-01', 'DECOUPE-02']    après: OF-OB001_4c1a7fe4_op10
+    ├─ OF-OB001_4c1a7fe4_op30               [TABLE-1:600min | TABLE-2:600min | TABLE-3:600min | TABLE-4:600min | TABLE-5:600min]  machines: ['TABLE-1', 'TABLE-2', 'TABLE-3', 'TABLE-4', 'TABLE-5']    après: OF-OB001_4c1a7fe4_op20
+
+  📋 OF-H002 → 8 tâches
+    ├─ OF-H002_b0121039_op10                [DEB-A:18min | DEB-B:18min | DEB-C:18min | DEB-D:18min]  machines: ['DEB-A', 'DEB-B', 'DEB-C', 'DEB-D']  
+    ├─ OF-H002_b0121039_op20                [HELIO-A:161min | HELIO-B:161min]  machines: ['HELIO-A', 'HELIO-B']    après: OF-H002_b0121039_op10
+    ├─ OF-H002_b0121039_op30                [DECOUPE-01:450min | DECOUPE-02:600min]  machines: ['DECOUPE-01', 'DECOUPE-02']    après: OF-H002_b0121039_op20
+    ├─ OF-H002_b0121039_op40                [TABLE-1:1800min | TABLE-2:1800min | TABLE-3:1800min | TABLE-4:1800min | TABLE-5:1800min]  machines: ['TABLE-1', 'TABLE-2', 'TABLE-3', 'TABLE-4', 'TABLE-5']    après: OF-H002_b0121039_op30
+    ├─ OF-H002_dc7ceedd_op10                [DEB-A:18min | DEB-B:18min | DEB-C:18min | DEB-D:18min]  machines: ['DEB-A', 'DEB-B', 'DEB-C', 'DEB-D']  
+    ├─ OF-H002_dc7ceedd_op20                [HELIO-A:161min | HELIO-B:161min]  machines: ['HELIO-A', 'HELIO-B']    après: OF-H002_dc7ceedd_op10
+    ├─ OF-H002_dc7ceedd_op30                [DECOUPE-01:450min | DECOUPE-02:600min]  machines: ['DECOUPE-01', 'DECOUPE-02']    après: OF-H002_dc7ceedd_op20
+    ├─ OF-H002_dc7ceedd_op40                [TABLE-1:1800min | TABLE-2:1800min | TABLE-3:1800min | TABLE-4:1800min | TABLE-5:1800min]  machines: ['TABLE-1', 'TABLE-2', 'TABLE-3', 'TABLE-4', 'TABLE-5']    après: OF-H002_dc7ceedd_op30
+
+  📋 OF-F002 → 8 tâches
+    ├─ OF-F002_53139753_op10                  50min prod +   0min setup  machines: ['EXTRU-01']  
+    ├─ OF-F002_53139753_op20                [HELIO-A:27min | HELIO-B:27min]  machines: ['HELIO-A', 'HELIO-B']    après: OF-F002_53139753_op10
+    ├─ OF-F002_53139753_op30                [REFT-ZQ:63min | REFT-FQ13:72min | REFT-FQ11:84min | REFT-LB13:72min]  machines: ['REFT-ZQ', 'REFT-FQ13', 'REFT-FQ11', 'REFT-LB13']    après: OF-F002_53139753_op20
+    ├─ OF-F002_53139753_op40                [TABLE-1:300min | TABLE-2:300min | TABLE-3:300min | TABLE-4:300min | TABLE-5:300min]  machines: ['TABLE-1', 'TABLE-2', 'TABLE-3', 'TABLE-4', 'TABLE-5']    après: OF-F002_53139753_op30
+    ├─ OF-F002_6c9099d2_op10                  50min prod +   0min setup  machines: ['EXTRU-01']  
+    ├─ OF-F002_6c9099d2_op20                [HELIO-A:27min | HELIO-B:27min]  machines: ['HELIO-A', 'HELIO-B']    après: OF-F002_6c9099d2_op10
+    ├─ OF-F002_6c9099d2_op30                [REFT-ZQ:63min | REFT-FQ13:72min | REFT-FQ11:84min | REFT-LB13:72min]  machines: ['REFT-ZQ', 'REFT-FQ13', 'REFT-FQ11', 'REFT-LB13']    après: OF-F002_6c9099d2_op20
+    ├─ OF-F002_6c9099d2_op40                [TABLE-1:300min | TABLE-2:300min | TABLE-3:300min | TABLE-4:300min | TABLE-5:300min]  machines: ['TABLE-1', 'TABLE-2', 'TABLE-3', 'TABLE-4', 'TABLE-5']    après: OF-F002_6c9099d2_op30
+
+  📋 OF-R001 → 6 tâches
+    ├─ OF-R001_fde79224_op10                [DEB-A:2min | DEB-B:2min | DEB-C:2min | DEB-D:2min]  machines: ['DEB-A', 'DEB-B', 'DEB-C', 'DEB-D']  
+    ├─ OF-R001_fde79224_op20                [REFT-ZQ:38min | REFT-FQ13:43min | REFT-FQ11:50min | REFT-LB13:43min]  machines: ['REFT-ZQ', 'REFT-FQ13', 'REFT-FQ11', 'REFT-LB13']    après: OF-R001_fde79224_op10
+    ├─ OF-R001_fde79224_op30                [TABLE-1:180min | TABLE-2:180min | TABLE-3:180min | TABLE-4:180min | TABLE-5:180min]  machines: ['TABLE-1', 'TABLE-2', 'TABLE-3', 'TABLE-4', 'TABLE-5']    après: OF-R001_fde79224_op20
+    ├─ OF-R001_88f2a806_op10                [DEB-A:2min | DEB-B:2min | DEB-C:2min | DEB-D:2min]  machines: ['DEB-A', 'DEB-B', 'DEB-C', 'DEB-D']  
+    ├─ OF-R001_88f2a806_op20                [REFT-ZQ:38min | REFT-FQ13:43min | REFT-FQ11:50min | REFT-LB13:43min]  machines: ['REFT-ZQ', 'REFT-FQ13', 'REFT-FQ11', 'REFT-LB13']    après: OF-R001_88f2a806_op10
+    ├─ OF-R001_88f2a806_op30                [TABLE-1:180min | TABLE-2:180min | TABLE-3:180min | TABLE-4:180min | TABLE-5:180min]  machines: ['TABLE-1', 'TABLE-2', 'TABLE-3', 'TABLE-4', 'TABLE-5']    après: OF-R001_88f2a806_op20
+
+  🧩 Construction du modèle CP-SAT (72 tâches)...
+    ├─ Variables de décision...
+    ├─ Contrainte C1 : précédences opératoires...
+    ├─ Contrainte C2 : no-overlap machines...
+    ├─ Contrainte C3 : fenêtres de quart...
+    ├─ Contrainte C4 : indisponibilités (aléas)...
+    ├─ Contrainte C5 : affectation unique par tâche...
+    ├─ Contrainte C6 : temps de setup séquence...
+    └─ Fonction objectif...
+  ⚙️  Résolution CP-SAT (timeout=60s)...
+
+  ────────────────────────────────────────────────────────────
+  RÉSULTAT CP-SAT  [ORTOOLS]
+  ────────────────────────────────────────────────────────────
+  Statut         : FEASIBLE ✅
+  Objectif       : 750222265
+  Makespan       : 204h 25min
+  Temps calcul   : 60.305s
+  Backend        : ortools
+
+  Planning par machine :
+
+  🔩 DEB-A
+    07/03 14:19 → 07/03 14:49  OF-H001      OP10 Débobinage               
+    07/03 16:11 → 07/03 16:23  OF-HG001     OP10 Débobinage               
+    07/03 20:11 → 07/03 20:29  OF-H002      OP10 Débobinage               
+
+  🔩 DEB-B
+    07/03 14:18 → 07/03 14:48  OF-H001      OP10 Débobinage               
+    07/03 16:10 → 07/03 16:22  OF-HG001     OP10 Débobinage               
+    07/03 20:11 → 07/03 20:29  OF-H002      OP10 Débobinage               
+    07/03 22:10 → 07/03 22:12  OF-R001      OP10 Débobinage               
+    07/03 22:13 → 07/03 22:15  OF-R001      OP10 Débobinage               
+
+  🔩 DECOUPE-01
+    07/03 19:16 → 08/03 07:46  OF-H001      OP30 Découpe                  
+    08/03 07:46 → 08/03 20:16  OF-H001      OP30 Découpe                  
+
+  🔩 DECOUPE-02
+    07/03 18:15 → 07/03 21:35  OF-OB001     OP20 Découpe                  
+    07/03 21:35 → 08/03 04:15  OF-HG001     OP40 Découpe                  
+    08/03 04:15 → 08/03 07:35  OF-OB001     OP20 Découpe                  
+    08/03 07:35 → 08/03 17:35  OF-H002      OP30 Découpe                  
+    08/03 17:35 → 09/03 00:15  OF-HG001     OP40 Découpe                  
+    09/03 00:15 → 09/03 10:15  OF-H002      OP30 Découpe                  
+
+  🔩 EXTRU-01
+    07/03 14:18 → 07/03 15:38  OF-F001      OP10 Extrusion                
+    07/03 15:38 → 07/03 16:58  OF-F001      OP10 Extrusion                
+    08/03 14:10 → 08/03 15:00  OF-F002      OP10 Extrusion                
+    08/03 15:00 → 08/03 15:50  OF-F002      OP10 Extrusion                
+
+  🔩 GAUF-01
+    07/03 18:10 → 07/03 21:30  OF-HG001     OP30 Gaufrage                 
+    07/03 21:30 → 08/03 00:50  OF-HG001     OP30 Gaufrage                 
+
+  🔩 HELIO-A
+    07/03 15:38 → 07/03 16:21  OF-F001      OP20 Hélio                    
+    07/03 16:22 → 07/03 18:10  OF-HG001     OP20 Hélio                    
+    07/03 18:10 → 07/03 18:53  OF-F001      OP20 Hélio                    
+    07/03 18:53 → 07/03 20:41  OF-HG001     OP20 Hélio                    
+    07/03 20:43 → 07/03 23:24  OF-H002      OP20 Hélio                    
+    08/03 15:50 → 08/03 16:17  OF-F002      OP20 Hélio                    
+
+  🔩 HELIO-B
+    07/03 14:48 → 07/03 19:16  OF-H001      OP20 Hélio                    
+    07/03 19:16 → 07/03 23:44  OF-H001      OP20 Hélio                    
+    07/03 23:44 → 08/03 02:25  OF-H002      OP20 Hélio                    
+    08/03 15:00 → 08/03 15:27  OF-F002      OP20 Hélio                    
+
+  🔩 MAS-137A
+    07/03 17:53 → 07/03 18:43  OF-O002      OP20 Massicot                 
+    07/03 22:01 → 07/03 22:51  OF-O001      OP20 Massicot                 
+    08/03 03:04 → 08/03 03:54  OF-O001      OP20 Massicot                 
+    08/03 03:54 → 08/03 04:44  OF-O001      OP20 Massicot                 
+
+  🔩 MAS-137B
+    07/03 18:25 → 07/03 19:15  OF-O002      OP20 Massicot                 
+    08/03 01:25 → 08/03 02:15  OF-O001      OP20 Massicot                 
+
+  🔩 OFFSET-104
+    07/03 14:18 → 07/03 18:25  OF-O002      OP10 Offset                   
+    07/03 18:25 → 07/03 18:50  OF-OB001     OP10 Offset                   
+    07/03 18:50 → 07/03 22:57  OF-O001      OP10 Offset                   
+    07/03 22:57 → 08/03 03:04  OF-O001      OP10 Offset                   
+
+  🔩 OFFSET-105
+    07/03 14:18 → 07/03 17:53  OF-O002      OP10 Offset                   
+    07/03 17:53 → 07/03 18:15  OF-OB001     OP10 Offset                   
+    07/03 18:15 → 07/03 21:50  OF-O001      OP10 Offset                   
+    07/03 21:50 → 08/03 01:25  OF-O001      OP10 Offset                   
+
+  🔩 REFT-FQ11
+    08/03 16:17 → 08/03 17:41  OF-F002      OP30 Refente                  
+
+  🔩 REFT-ZQ
+    07/03 16:21 → 07/03 18:01  OF-F001      OP30 Refente                  
+    07/03 18:53 → 07/03 20:33  OF-F001      OP30 Refente                  
+    07/03 22:15 → 07/03 22:53  OF-R001      OP20 Refente                  
+    07/03 22:53 → 07/03 23:31  OF-R001      OP20 Refente                  
+    08/03 16:30 → 08/03 17:33  OF-F002      OP30 Refente                  
+
+  🔩 TABLE-1
+    07/03 20:33 → 08/03 04:33  OF-F001      OP40 Conditionnement          
+    08/03 04:33 → 09/03 00:33  OF-HG001     OP50 Tri & emballage          
+    09/03 00:33 → 09/03 20:33  OF-HG001     OP50 Tri & emballage          
+    09/03 20:33 → 11/03 02:33  OF-H002      OP40 Tri & emballage          
+    11/03 02:33 → 15/03 06:33  OF-O001      OP30 Tri & emballage           ⚠️  +5303min
+
+  🔩 TABLE-2
+    07/03 18:01 → 08/03 02:01  OF-F001      OP40 Conditionnement          
+    08/03 02:01 → 08/03 05:01  OF-R001      OP30 Emballage                
+    08/03 05:01 → 08/03 08:01  OF-R001      OP30 Emballage                
+    08/03 08:02 → 08/03 18:02  OF-OB001     OP30 Assemblage               
+    08/03 20:16 → 10/03 22:16  OF-H001      OP40 Tri & emballage           ⚠️  +1926min
+    10/03 22:16 → 15/03 02:16  OF-O001      OP30 Tri & emballage           ⚠️  +5046min
+
+  🔩 TABLE-3
+    07/03 19:15 → 11/03 23:15  OF-O002      OP30 Tri & emballage           ⚠️  +3425min
+    11/03 23:15 → 12/03 04:15  OF-F002      OP40 Conditionnement          
+    12/03 04:15 → 12/03 09:15  OF-F002      OP40 Conditionnement          
+    12/03 09:15 → 13/03 15:15  OF-H002      OP40 Tri & emballage           ⚠️  +2945min
+
+  🔩 TABLE-4
+    07/03 21:36 → 08/03 07:36  OF-OB001     OP30 Assemblage               
+    08/03 07:46 → 10/03 09:46  OF-H001      OP40 Tri & emballage           ⚠️  +1176min
+    10/03 09:46 → 14/03 13:46  OF-O001      OP30 Tri & emballage           ⚠️  +4296min
+
+  🔩 TABLE-5
+    07/03 18:43 → 11/03 22:43  OF-O002      OP30 Tri & emballage           ⚠️  +3393min
+    11/03 22:43 → 16/03 02:43  OF-O001      OP30 Tri & emballage           ⚠️  +6513min
+  ────────────────────────────────────────────────────────────
+
+────────────────────────────────────────────────────────────
+  RÉSULTAT DU PLANNING
+────────────────────────────────────────────────────────────
+  Stratégie      : CP-SAT [ORTOOLS] — statut: FEASIBLE — objectif: 750222265
+  Makespan       : 204h 25min
+  OF en retard   : 4
+  Retard cumulé  : 566h 54min
+  Temps calcul   : 60.411s
+  Itérations     : 0
+
+  Utilisation machines :
+    DEB-A    [░░░░░░░░░░░░░░░░░░░░] 0.5%
+    DEB-B    [░░░░░░░░░░░░░░░░░░░░] 0.5%
+    DEB-C    [░░░░░░░░░░░░░░░░░░░░] 0.0%
+    DEB-D    [░░░░░░░░░░░░░░░░░░░░] 0.0%
+    DECOUPE-01 [██░░░░░░░░░░░░░░░░░░] 12.2%
+    DECOUPE-02 [███░░░░░░░░░░░░░░░░░] 19.6%
+    EXTRU-01 [░░░░░░░░░░░░░░░░░░░░] 2.1%
+    GAUF-01  [░░░░░░░░░░░░░░░░░░░░] 3.3%
+    HELIO-A  [░░░░░░░░░░░░░░░░░░░░] 3.9%
+    HELIO-B  [█░░░░░░░░░░░░░░░░░░░] 5.9%
+    MAS-115  [░░░░░░░░░░░░░░░░░░░░] 0.0%
+    MAS-137A [░░░░░░░░░░░░░░░░░░░░] 1.6%
+    MAS-137B [░░░░░░░░░░░░░░░░░░░░] 0.8%
+    OFFSET-104 [█░░░░░░░░░░░░░░░░░░░] 6.2%
+    OFFSET-105 [█░░░░░░░░░░░░░░░░░░░] 5.4%
+    REFT-FQ11 [░░░░░░░░░░░░░░░░░░░░] 0.7%
+    REFT-FQ13 [░░░░░░░░░░░░░░░░░░░░] 0.0%
+    REFT-LB13 [░░░░░░░░░░░░░░░░░░░░] 0.0%
+    REFT-ZQ  [░░░░░░░░░░░░░░░░░░░░] 2.7%
+    TABLE-1  [█████████████████░░░] 87.1%
+    TABLE-2  [█████████████████░░░] 85.1%
+    TABLE-3  [█████████████░░░░░░░] 68.5%
+    TABLE-4  [███████████████░░░░░] 78.3%
+    TABLE-5  [███████████████████░] 97.8%
+────────────────────────────────────────────────────────────
+
+════════════════════════════════════════════════════════════════════════════
+  DIAGRAMME DE GANTT — 07/03 14:18 → 16/03 02:43
+  Légende :   ██ OF-F001  ▓▓ OF-F002  ▒▒ OF-H001  ░░ OF-H002  ■■ OF-HG001  □□ OF-O001  ▪▪ OF-O002  ▫▫ OF-OB001  ██ OF-R001
+════════════════════════════════════════════════════════════════════════════
+  DEB-A    |0 o                                                                     |
+  DEB-B    |0 o                                                                     |
+  DECOUPE-01 | 01o[001op                                                              |
+  DECOUPE-02 | [0[00[00[002op                                                         |
+  EXTRU-01 |o       o                                                               |
+  GAUF-01  | 1o                                                                     |
+  HELIO-A  |02o     o                                                               |
+  HELIO-B  |002o    o                                                               |
+  MAS-137A | 00 o                                                                   |
+  MAS-137B | 0 o                                                                    |
+  OFFSET-104 |001o                                                                    |
+  OFFSET-105 |01o                                                                     |
+  REFT-FQ11 |         o                                                              |
+  REFT-ZQ  |001o     o                                                              |
+  TABLE-1  |  1o[001op5[001op50░[002op40]□□□□□□□□□□□□□[001op30]□□□□□□□□□□□□□        |
+  TABLE-2  | [0[001op ▒▒▒▒▒[001op40]▒▒▒▒□□□□□□□□□□□□□[001op30]□□□□□□□□□□□□□         |
+  TABLE-3  | ▪▪▪▪▪▪▪▪▪▪▪▪▪[002op30]▪▪▪▪▪▪▪▪▪▪[0[002o░[002op40]░                     |
+  TABLE-4  |  01op▒▒▒▒[001op40]▒▒▒▒□□□□□□□□□□□□□[001op30]□□□□□□□□□□□□□              |
+  TABLE-5  | ▪▪▪▪▪▪▪▪▪▪▪▪▪[002op30]▪▪▪▪▪▪▪▪▪▪▪▪▪□□□□□□□□□□□□□□[001op30]□□□□□□□□□□□□□|
+           |14:18         07:11         00:04          16:57         09:5002:43|
+════════════════════════════════════════════════════════════════════════════
+
+
+────────────────────────────────────────────────────────────────────────
+  DIAGNOSTIC — CP-SAT
+────────────────────────────────────────────────────────────────────────
+
+  KPI                                            Valeur
+  ──────────────────────────────────────────────────────
+  Makespan total                                204.4h
+  OF planifiés OK                                     5
+  OF en retard                                        4
+  OF non planifiés                                    0
+  Retard cumulé                                 566.9h
+
+  📋 PLANNING PAR OF :
+  OF         Produit                         Début             Fin        Statut    Retard  Machines
+  ─────────────────────────────────────────────────────────────────────────────────────────────────────────
+  OF-F001    FILM_SNACK             07/03/2026 14:18  08/03/2026 04:33          ✅ OK         —  HELIO-A, TABLE-2, TABLE-1, E
+  OF-H001    ETI_BOISSON_HELIO      07/03/2026 14:18  10/03/2026 22:16      ❌ RETARD   +32h05m  DEB-A, TABLE-4, DEB-B, DECOU
+  ⚠️      ↳ Cause [OF-H001] : machine(s) saturée(s) : ['TABLE-4', 'TABLE-2'] | préemption par 1 OF prioritaires
+  ⚠️        Deadline : 09/03/2026 14:11  |  Durée planifiée : 80.0h
+  OF-O002    ETI_NGOK_OFFSET        07/03/2026 14:18  11/03/2026 23:15      ❌ RETARD   +57h04m  OFFSET-105, MAS-137A, TABLE-
+  ⚠️      ↳ Cause [OF-O002] : machine(s) saturée(s) : ['TABLE-5'] | préemption par 1 OF prioritaires
+  ⚠️        Deadline : 09/03/2026 14:11  |  Durée planifiée : 105.0h
+  OF-HG001   ETI_COSMETIQUE_HELIO   07/03/2026 16:10  09/03/2026 20:33          ✅ OK         —  DEB-A, HELIO-A, DEB-B, GAUF-
+  OF-O001    ETI_SUPERMONT_OFFSET   07/03/2026 18:15  16/03/2026 02:43      ❌ RETARD  +108h32m  OFFSET-105, TABLE-4, MAS-137
+  ⚠️      ↳ Cause [OF-O001] : machine(s) saturée(s) : ['TABLE-4', 'TABLE-5', 'TABLE-1', 'TABLE-2'] | préemption par 3 OF prioritaires
+  ⚠️        Deadline : 11/03/2026 14:11  |  Durée planifiée : 200.5h
+  OF-OB001   BOITE_PHARMA           07/03/2026 17:53  08/03/2026 18:02          ✅ OK         —  OFFSET-105, TABLE-4, OFFSET-
+  OF-H002    ETI_BOISSON_HELIO      07/03/2026 20:11  13/03/2026 15:15      ❌ RETARD   +49h04m  DEB-A, HELIO-A, TABLE-3, DEB
+  ⚠️      ↳ Cause [OF-H002] : machine(s) saturée(s) : ['TABLE-1'] | préemption par 6 OF prioritaires
+  ⚠️        Deadline : 11/03/2026 14:11  |  Durée planifiée : 139.1h
+  OF-F002    FILM_LESSIVE           08/03/2026 14:10  12/03/2026 09:15          ✅ OK         —  HELIO-A, TABLE-3, REFT-FQ11,
+  OF-R001    FILM_REFENTE           07/03/2026 22:10  08/03/2026 08:01          ✅ OK         —  DEB-B, TABLE-2, REFT-ZQ
+
+  🔴 GOULOTS (utilisation ≥ 75%) :
+  🔴 TABLE-5        operations_manuelles            97.8%  [CRITIQUE]
+  🟡 TABLE-1        operations_manuelles            87.1%  [ÉLEVÉ]
+  🟡 TABLE-2        operations_manuelles            85.1%  [ÉLEVÉ]
+  🟡 TABLE-4        operations_manuelles            78.3%  [ÉLEVÉ]
+
+  🔵 SOUS-UTILISÉES (< 20%) :
+     DECOUPE-02     decoupe_emporte_piece           19.6%
+     DECOUPE-01     decoupe_emporte_piece           12.2%
+     OFFSET-104     impression_offset                6.2%
+     HELIO-B        impression_helio                 5.9%
+     OFFSET-105     impression_offset                5.4%
+     HELIO-A        impression_helio                 3.9%
+     GAUF-01        gaufrage                         3.3%
+     REFT-ZQ        refente                          2.7%
+     EXTRU-01       extrusion                        2.1%
+     MAS-137A       coupe                            1.6%
+     MAS-137B       coupe                            0.8%
+     REFT-FQ11      refente                          0.7%
+     DEB-A          debobinage                       0.5%
+     DEB-B          debobinage                       0.5%
+
+  💡 RECOMMANDATIONS (8) :
+
+  [1] [URGENT] TABLE-5 (operations_manuelles) saturé à 98%. 5 machine(s) de ce type. → Ajouter une machine ou activer le quart de nuit.
+
+  [2] TABLE-1 (operations_manuelles) saturé à 87%. 5 machine(s) de ce type. → Ajouter une machine ou activer le quart de nuit.
+
+  [3] TABLE-2 (operations_manuelles) saturé à 85%. 5 machine(s) de ce type. → Ajouter une machine ou activer le quart de nuit.
+
+  [4] TABLE-4 (operations_manuelles) saturé à 78%. 5 machine(s) de ce type. → Ajouter une machine ou activer le quart de nuit.
+
+  [5] OF OF-O001 (ELEVE) retard 108h32m. Cause : machine(s) saturée(s) : ['TABLE-4', 'TABLE-5', 'TABLE-1', 'TABLE-2'] | préemption par 3 OF prioritaires. → Passer CRITIQUE + parallelisme_force=True + taille_lot=250,000
+
+  [6] OF OF-O002 (URGENT) retard 57h04m. Cause : machine(s) saturée(s) : ['TABLE-5'] | préemption par 1 OF prioritaires. → Passer CRITIQUE + parallelisme_force=True + taille_lot=250,000
+
+  [7] OF OF-H002 (NORMAL) retard 49h04m. Cause : machine(s) saturée(s) : ['TABLE-1'] | préemption par 6 OF prioritaires. → Passer CRITIQUE + parallelisme_force=True + taille_lot=75,000
+
+  [8] Machines chargées sans quart de nuit : TABLE-1, TABLE-2, TABLE-3, TABLE-4. → Activer TypeQuart.NUIT = +8h/jour de capacité.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  COMPARATIF HEURISTIQUE vs CP-SAT
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  Métrique                               Heuristique          CP-SAT         Δ
+  ──────────────────────────────────────────────────────────────────────
+  Makespan                                     52h53m          204h25m  -286.5%
+  OF en retard                                     0               4
+  Retard cumulé (min)                              0           34014
+  Temps calcul (ms)                          189147          60411
+
+  Machine        Type                               H        C       Δ
+  ──────────────────────────────────────────────────────────────
+  DEB-A          debobinage                     2.9%    0.5%  ↓2pt
+  DEB-B          debobinage                     2.9%    0.5%  ↓2pt
+  DECOUPE-01     decoupe_emporte_piece         54.8%   12.2%  ↓43pt
+  DECOUPE-02     decoupe_emporte_piece         26.6%   19.6%  ↓7pt
+  EXTRU-01       extrusion                     19.5%    2.1%  ↓17pt
+  GAUF-01        gaufrage                       0.0%    3.3%  ↑3pt
+  HELIO-A        impression_helio              34.0%    3.9%  ↓30pt
+  HELIO-B        impression_helio              27.5%    5.9%  ↓22pt
+  MAS-137A       coupe                          5.7%    1.6%  ↓4pt
+  MAS-137B       coupe                          1.6%    0.8%  ≈1pt
+  OFFSET-104     impression_offset             21.0%    6.2%  ↓15pt
+  OFFSET-105     impression_offset             18.9%    5.4%  ↓13pt
+  REFT-FQ11      refente                        1.6%    0.7%  ≈1pt
+  REFT-FQ13      refente                        1.3%    0.0%  ≈1pt
+  REFT-ZQ        refente                       13.0%    2.7%  ↓10pt
+  TABLE-1        operations_manuelles          24.7%   87.1%  ↑62pt
+  TABLE-2        operations_manuelles          24.7%   85.1%  ↑60pt
+  TABLE-3        operations_manuelles           5.7%   68.5%  ↑63pt
+  TABLE-4        operations_manuelles           5.7%   78.3%  ↑73pt
+  TABLE-5        operations_manuelles           0.0%   97.8%  ↑98pt
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  SCÉNARIO 2 — Panne HELIO-A + maintenance GAUF-01
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  OF         Produit                   Client                        Qté        Lot  Lots Urgence    Deadline
+  ──────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  OF-H001    ETI_BOISSON_HELIO         BRASSERIE NATIONALE       500,000    250,000     2 URGENT     09/03 14:11
+  OF-H002    ETI_BOISSON_HELIO         BRASSERIE NATIONALE       300,000    150,000     2 NORMAL     11/03 14:11
+  OF-HG001   ETI_COSMETIQUE_HELIO      COSMET SARL               200,000    100,000     2 ELEVE      10/03 14:11
+  OF-F001    FILM_SNACK                SNACK INDUSTRIE            80,000     40,000     2 CRITIQUE   09/03 14:11
+  OF-F002    FILM_LESSIVE              PROPRE & NET               50,000     25,000     2 NORMAL     12/03 14:11
+  OF-O001    ETI_SUPERMONT_OFFSET      S.A. SOURCE DU PAYS     2,000,000    500,000     4 ELEVE      11/03 14:11
+  OF-O002    ETI_NGOK_OFFSET           PAFIC SARL              1,000,000    500,000     2 URGENT     09/03 14:11
+  OF-OB001   BOITE_PHARMA              PHARMA PLUS               100,000     50,000     2 ELEVE      10/03 14:11
+  OF-R001    FILM_REFENTE              EMBAL STOCK                30,000     15,000     2 NORMAL     10/03 14:11
+
+  🔴 Panne HELIO-A (3h, 1h après démarrage) — rupture racle
+  🔧 Maintenance GAUF-01 (90min, dans 4h)
+
+  Registre des aléas : 2 total
+    En cours  : 1
+    Résolus   : 0
+    🔴 Alea(panne_machine | HELIO-A | 07/03 15:11 → 07/03 18:11 [180min] | en_cours)
+    🟡 Alea(maintenance_preventive | GAUF-01 | 07/03 18:11 → 07/03 19:41 [90min] | déclaré)
+
+  🔧 Construction des tâches (CP-SAT)...
+
+  ───────────────────────────────────────────────────────
+  TÂCHES CONSTRUITES : 72
+  ───────────────────────────────────────────────────────
+
+  📋 OF-F001 → 8 tâches
+    ├─ OF-F001_2b273834_op10                  80min prod +   0min setup  machines: ['EXTRU-01']  
+    ├─ OF-F001_2b273834_op20                [HELIO-A:43min | HELIO-B:43min]  machines: ['HELIO-A', 'HELIO-B']    après: OF-F001_2b273834_op10
+    ├─ OF-F001_2b273834_op30                [REFT-ZQ:100min | REFT-FQ13:115min | REFT-FQ11:134min | REFT-LB13:115min]  machines: ['REFT-ZQ', 'REFT-FQ13', 'REFT-FQ11', 'REFT-LB13']    après: OF-F001_2b273834_op20
+    ├─ OF-F001_2b273834_op40                [TABLE-1:480min | TABLE-2:480min | TABLE-3:480min | TABLE-4:480min | TABLE-5:480min]  machines: ['TABLE-1', 'TABLE-2', 'TABLE-3', 'TABLE-4', 'TABLE-5']    après: OF-F001_2b273834_op30
+    ├─ OF-F001_d2920a56_op10                  80min prod +   0min setup  machines: ['EXTRU-01']  
+    ├─ OF-F001_d2920a56_op20                [HELIO-A:43min | HELIO-B:43min]  machines: ['HELIO-A', 'HELIO-B']    après: OF-F001_d2920a56_op10
+    ├─ OF-F001_d2920a56_op30                [REFT-ZQ:100min | REFT-FQ13:115min | REFT-FQ11:134min | REFT-LB13:115min]  machines: ['REFT-ZQ', 'REFT-FQ13', 'REFT-FQ11', 'REFT-LB13']    après: OF-F001_d2920a56_op20
+    ├─ OF-F001_d2920a56_op40                [TABLE-1:480min | TABLE-2:480min | TABLE-3:480min | TABLE-4:480min | TABLE-5:480min]  machines: ['TABLE-1', 'TABLE-2', 'TABLE-3', 'TABLE-4', 'TABLE-5']    après: OF-F001_d2920a56_op30
+
+  📋 OF-H001 → 8 tâches
+    ├─ OF-H001_b8208d94_op10                [DEB-A:30min | DEB-B:30min | DEB-C:30min | DEB-D:30min]  machines: ['DEB-A', 'DEB-B', 'DEB-C', 'DEB-D']  
+    ├─ OF-H001_b8208d94_op20                [HELIO-A:268min | HELIO-B:268min]  machines: ['HELIO-A', 'HELIO-B']    après: OF-H001_b8208d94_op10
+    ├─ OF-H001_b8208d94_op30                [DECOUPE-01:750min | DECOUPE-02:1001min]  machines: ['DECOUPE-01', 'DECOUPE-02']    après: OF-H001_b8208d94_op20
+    ├─ OF-H001_b8208d94_op40                [TABLE-1:3000min | TABLE-2:3000min | TABLE-3:3000min | TABLE-4:3000min | TABLE-5:3000min]  machines: ['TABLE-1', 'TABLE-2', 'TABLE-3', 'TABLE-4', 'TABLE-5']    après: OF-H001_b8208d94_op30
+    ├─ OF-H001_7643ddb7_op10                [DEB-A:30min | DEB-B:30min | DEB-C:30min | DEB-D:30min]  machines: ['DEB-A', 'DEB-B', 'DEB-C', 'DEB-D']  
+    ├─ OF-H001_7643ddb7_op20                [HELIO-A:268min | HELIO-B:268min]  machines: ['HELIO-A', 'HELIO-B']    après: OF-H001_7643ddb7_op10
+    ├─ OF-H001_7643ddb7_op30                [DECOUPE-01:750min | DECOUPE-02:1001min]  machines: ['DECOUPE-01', 'DECOUPE-02']    après: OF-H001_7643ddb7_op20
+    ├─ OF-H001_7643ddb7_op40                [TABLE-1:3000min | TABLE-2:3000min | TABLE-3:3000min | TABLE-4:3000min | TABLE-5:3000min]  machines: ['TABLE-1', 'TABLE-2', 'TABLE-3', 'TABLE-4', 'TABLE-5']    après: OF-H001_7643ddb7_op30
+
+  📋 OF-O002 → 6 tâches
+    ├─ OF-O002_7e72d1f6_op10                [OFFSET-105:215min | OFFSET-104:247min]  machines: ['OFFSET-105', 'OFFSET-104']  
+    ├─ OF-O002_7e72d1f6_op20                [MAS-137A:50min | MAS-137B:50min | MAS-115:60min]  machines: ['MAS-137A', 'MAS-137B', 'MAS-115']    après: OF-O002_7e72d1f6_op10
+    ├─ OF-O002_7e72d1f6_op30                [TABLE-1:6000min | TABLE-2:6000min | TABLE-3:6000min | TABLE-4:6000min | TABLE-5:6000min]  machines: ['TABLE-1', 'TABLE-2', 'TABLE-3', 'TABLE-4', 'TABLE-5']    après: OF-O002_7e72d1f6_op20
+    ├─ OF-O002_2ce2e14f_op10                [OFFSET-105:215min | OFFSET-104:247min]  machines: ['OFFSET-105', 'OFFSET-104']  
+    ├─ OF-O002_2ce2e14f_op20                [MAS-137A:50min | MAS-137B:50min | MAS-115:60min]  machines: ['MAS-137A', 'MAS-137B', 'MAS-115']    après: OF-O002_2ce2e14f_op10
+    ├─ OF-O002_2ce2e14f_op30                [TABLE-1:6000min | TABLE-2:6000min | TABLE-3:6000min | TABLE-4:6000min | TABLE-5:6000min]  machines: ['TABLE-1', 'TABLE-2', 'TABLE-3', 'TABLE-4', 'TABLE-5']    après: OF-O002_2ce2e14f_op20
+
+  📋 OF-HG001 → 10 tâches
+    ├─ OF-HG001_67db4321_op10               [DEB-A:12min | DEB-B:12min | DEB-C:12min | DEB-D:12min]  machines: ['DEB-A', 'DEB-B', 'DEB-C', 'DEB-D']  
+    ├─ OF-HG001_67db4321_op20               [HELIO-A:108min | HELIO-B:108min]  machines: ['HELIO-A', 'HELIO-B']    après: OF-HG001_67db4321_op10
+    ├─ OF-HG001_67db4321_op30                200min prod +   0min setup  machines: ['GAUF-01']    après: OF-HG001_67db4321_op20
+    ├─ OF-HG001_67db4321_op40               [DECOUPE-01:300min | DECOUPE-02:400min]  machines: ['DECOUPE-01', 'DECOUPE-02']    après: OF-HG001_67db4321_op30
+    ├─ OF-HG001_67db4321_op50               [TABLE-1:1200min | TABLE-2:1200min | TABLE-3:1200min | TABLE-4:1200min | TABLE-5:1200min]  machines: ['TABLE-1', 'TABLE-2', 'TABLE-3', 'TABLE-4', 'TABLE-5']    après: OF-HG001_67db4321_op40
+    ├─ OF-HG001_fa53aa70_op10               [DEB-A:12min | DEB-B:12min | DEB-C:12min | DEB-D:12min]  machines: ['DEB-A', 'DEB-B', 'DEB-C', 'DEB-D']  
+    ├─ OF-HG001_fa53aa70_op20               [HELIO-A:108min | HELIO-B:108min]  machines: ['HELIO-A', 'HELIO-B']    après: OF-HG001_fa53aa70_op10
+    ├─ OF-HG001_fa53aa70_op30                200min prod +   0min setup  machines: ['GAUF-01']    après: OF-HG001_fa53aa70_op20
+    ├─ OF-HG001_fa53aa70_op40               [DECOUPE-01:300min | DECOUPE-02:400min]  machines: ['DECOUPE-01', 'DECOUPE-02']    après: OF-HG001_fa53aa70_op30
+    ├─ OF-HG001_fa53aa70_op50               [TABLE-1:1200min | TABLE-2:1200min | TABLE-3:1200min | TABLE-4:1200min | TABLE-5:1200min]  machines: ['TABLE-1', 'TABLE-2', 'TABLE-3', 'TABLE-4', 'TABLE-5']    après: OF-HG001_fa53aa70_op40
+
+  📋 OF-O001 → 12 tâches
+    ├─ OF-O001_80beaf68_op10                [OFFSET-105:215min | OFFSET-104:247min]  machines: ['OFFSET-105', 'OFFSET-104']  
+    ├─ OF-O001_80beaf68_op20                [MAS-137A:50min | MAS-137B:50min | MAS-115:60min]  machines: ['MAS-137A', 'MAS-137B', 'MAS-115']    après: OF-O001_80beaf68_op10
+    ├─ OF-O001_80beaf68_op30                [TABLE-1:6000min | TABLE-2:6000min | TABLE-3:6000min | TABLE-4:6000min | TABLE-5:6000min]  machines: ['TABLE-1', 'TABLE-2', 'TABLE-3', 'TABLE-4', 'TABLE-5']    après: OF-O001_80beaf68_op20
+    ├─ OF-O001_021a3abf_op10                [OFFSET-105:215min | OFFSET-104:247min]  machines: ['OFFSET-105', 'OFFSET-104']  
+    ├─ OF-O001_021a3abf_op20                [MAS-137A:50min | MAS-137B:50min | MAS-115:60min]  machines: ['MAS-137A', 'MAS-137B', 'MAS-115']    après: OF-O001_021a3abf_op10
+    ├─ OF-O001_021a3abf_op30                [TABLE-1:6000min | TABLE-2:6000min | TABLE-3:6000min | TABLE-4:6000min | TABLE-5:6000min]  machines: ['TABLE-1', 'TABLE-2', 'TABLE-3', 'TABLE-4', 'TABLE-5']    après: OF-O001_021a3abf_op20
+    ├─ OF-O001_de000447_op10                [OFFSET-105:215min | OFFSET-104:247min]  machines: ['OFFSET-105', 'OFFSET-104']  
+    ├─ OF-O001_de000447_op20                [MAS-137A:50min | MAS-137B:50min | MAS-115:60min]  machines: ['MAS-137A', 'MAS-137B', 'MAS-115']    après: OF-O001_de000447_op10
+    ├─ OF-O001_de000447_op30                [TABLE-1:6000min | TABLE-2:6000min | TABLE-3:6000min | TABLE-4:6000min | TABLE-5:6000min]  machines: ['TABLE-1', 'TABLE-2', 'TABLE-3', 'TABLE-4', 'TABLE-5']    après: OF-O001_de000447_op20
+    ├─ OF-O001_6ac2aaca_op10                [OFFSET-105:215min | OFFSET-104:247min]  machines: ['OFFSET-105', 'OFFSET-104']  
+    ├─ OF-O001_6ac2aaca_op20                [MAS-137A:50min | MAS-137B:50min | MAS-115:60min]  machines: ['MAS-137A', 'MAS-137B', 'MAS-115']    après: OF-O001_6ac2aaca_op10
+    ├─ OF-O001_6ac2aaca_op30                [TABLE-1:6000min | TABLE-2:6000min | TABLE-3:6000min | TABLE-4:6000min | TABLE-5:6000min]  machines: ['TABLE-1', 'TABLE-2', 'TABLE-3', 'TABLE-4', 'TABLE-5']    après: OF-O001_6ac2aaca_op20
+
+  📋 OF-OB001 → 6 tâches
+    ├─ OF-OB001_67990b6e_op10               [OFFSET-105:22min | OFFSET-104:25min]  machines: ['OFFSET-105', 'OFFSET-104']  
+    ├─ OF-OB001_67990b6e_op20               [DECOUPE-01:150min | DECOUPE-02:200min]  machines: ['DECOUPE-01', 'DECOUPE-02']    après: OF-OB001_67990b6e_op10
+    ├─ OF-OB001_67990b6e_op30               [TABLE-1:600min | TABLE-2:600min | TABLE-3:600min | TABLE-4:600min | TABLE-5:600min]  machines: ['TABLE-1', 'TABLE-2', 'TABLE-3', 'TABLE-4', 'TABLE-5']    après: OF-OB001_67990b6e_op20
+    ├─ OF-OB001_2d53bfff_op10               [OFFSET-105:22min | OFFSET-104:25min]  machines: ['OFFSET-105', 'OFFSET-104']  
+    ├─ OF-OB001_2d53bfff_op20               [DECOUPE-01:150min | DECOUPE-02:200min]  machines: ['DECOUPE-01', 'DECOUPE-02']    après: OF-OB001_2d53bfff_op10
+    ├─ OF-OB001_2d53bfff_op30               [TABLE-1:600min | TABLE-2:600min | TABLE-3:600min | TABLE-4:600min | TABLE-5:600min]  machines: ['TABLE-1', 'TABLE-2', 'TABLE-3', 'TABLE-4', 'TABLE-5']    après: OF-OB001_2d53bfff_op20
+
+  📋 OF-H002 → 8 tâches
+    ├─ OF-H002_610d182c_op10                [DEB-A:18min | DEB-B:18min | DEB-C:18min | DEB-D:18min]  machines: ['DEB-A', 'DEB-B', 'DEB-C', 'DEB-D']  
+    ├─ OF-H002_610d182c_op20                [HELIO-A:161min | HELIO-B:161min]  machines: ['HELIO-A', 'HELIO-B']    après: OF-H002_610d182c_op10
+    ├─ OF-H002_610d182c_op30                [DECOUPE-01:450min | DECOUPE-02:600min]  machines: ['DECOUPE-01', 'DECOUPE-02']    après: OF-H002_610d182c_op20
+    ├─ OF-H002_610d182c_op40                [TABLE-1:1800min | TABLE-2:1800min | TABLE-3:1800min | TABLE-4:1800min | TABLE-5:1800min]  machines: ['TABLE-1', 'TABLE-2', 'TABLE-3', 'TABLE-4', 'TABLE-5']    après: OF-H002_610d182c_op30
+    ├─ OF-H002_ab5529e2_op10                [DEB-A:18min | DEB-B:18min | DEB-C:18min | DEB-D:18min]  machines: ['DEB-A', 'DEB-B', 'DEB-C', 'DEB-D']  
+    ├─ OF-H002_ab5529e2_op20                [HELIO-A:161min | HELIO-B:161min]  machines: ['HELIO-A', 'HELIO-B']    après: OF-H002_ab5529e2_op10
+    ├─ OF-H002_ab5529e2_op30                [DECOUPE-01:450min | DECOUPE-02:600min]  machines: ['DECOUPE-01', 'DECOUPE-02']    après: OF-H002_ab5529e2_op20
+    ├─ OF-H002_ab5529e2_op40                [TABLE-1:1800min | TABLE-2:1800min | TABLE-3:1800min | TABLE-4:1800min | TABLE-5:1800min]  machines: ['TABLE-1', 'TABLE-2', 'TABLE-3', 'TABLE-4', 'TABLE-5']    après: OF-H002_ab5529e2_op30
+
+  📋 OF-F002 → 8 tâches
+    ├─ OF-F002_8cde0dbb_op10                  50min prod +   0min setup  machines: ['EXTRU-01']  
+    ├─ OF-F002_8cde0dbb_op20                [HELIO-A:27min | HELIO-B:27min]  machines: ['HELIO-A', 'HELIO-B']    après: OF-F002_8cde0dbb_op10
+    ├─ OF-F002_8cde0dbb_op30                [REFT-ZQ:63min | REFT-FQ13:72min | REFT-FQ11:84min | REFT-LB13:72min]  machines: ['REFT-ZQ', 'REFT-FQ13', 'REFT-FQ11', 'REFT-LB13']    après: OF-F002_8cde0dbb_op20
+    ├─ OF-F002_8cde0dbb_op40                [TABLE-1:300min | TABLE-2:300min | TABLE-3:300min | TABLE-4:300min | TABLE-5:300min]  machines: ['TABLE-1', 'TABLE-2', 'TABLE-3', 'TABLE-4', 'TABLE-5']    après: OF-F002_8cde0dbb_op30
+    ├─ OF-F002_59391fbb_op10                  50min prod +   0min setup  machines: ['EXTRU-01']  
+    ├─ OF-F002_59391fbb_op20                [HELIO-A:27min | HELIO-B:27min]  machines: ['HELIO-A', 'HELIO-B']    après: OF-F002_59391fbb_op10
+    ├─ OF-F002_59391fbb_op30                [REFT-ZQ:63min | REFT-FQ13:72min | REFT-FQ11:84min | REFT-LB13:72min]  machines: ['REFT-ZQ', 'REFT-FQ13', 'REFT-FQ11', 'REFT-LB13']    après: OF-F002_59391fbb_op20
+    ├─ OF-F002_59391fbb_op40                [TABLE-1:300min | TABLE-2:300min | TABLE-3:300min | TABLE-4:300min | TABLE-5:300min]  machines: ['TABLE-1', 'TABLE-2', 'TABLE-3', 'TABLE-4', 'TABLE-5']    après: OF-F002_59391fbb_op30
+
+  📋 OF-R001 → 6 tâches
+    ├─ OF-R001_0d66d40b_op10                [DEB-A:2min | DEB-B:2min | DEB-C:2min | DEB-D:2min]  machines: ['DEB-A', 'DEB-B', 'DEB-C', 'DEB-D']  
+    ├─ OF-R001_0d66d40b_op20                [REFT-ZQ:38min | REFT-FQ13:43min | REFT-FQ11:50min | REFT-LB13:43min]  machines: ['REFT-ZQ', 'REFT-FQ13', 'REFT-FQ11', 'REFT-LB13']    après: OF-R001_0d66d40b_op10
+    ├─ OF-R001_0d66d40b_op30                [TABLE-1:180min | TABLE-2:180min | TABLE-3:180min | TABLE-4:180min | TABLE-5:180min]  machines: ['TABLE-1', 'TABLE-2', 'TABLE-3', 'TABLE-4', 'TABLE-5']    après: OF-R001_0d66d40b_op20
+    ├─ OF-R001_40d1ccb5_op10                [DEB-A:2min | DEB-B:2min | DEB-C:2min | DEB-D:2min]  machines: ['DEB-A', 'DEB-B', 'DEB-C', 'DEB-D']  
+    ├─ OF-R001_40d1ccb5_op20                [REFT-ZQ:38min | REFT-FQ13:43min | REFT-FQ11:50min | REFT-LB13:43min]  machines: ['REFT-ZQ', 'REFT-FQ13', 'REFT-FQ11', 'REFT-LB13']    après: OF-R001_40d1ccb5_op10
+    ├─ OF-R001_40d1ccb5_op30                [TABLE-1:180min | TABLE-2:180min | TABLE-3:180min | TABLE-4:180min | TABLE-5:180min]  machines: ['TABLE-1', 'TABLE-2', 'TABLE-3', 'TABLE-4', 'TABLE-5']    après: OF-R001_40d1ccb5_op20
+
+  🧩 Construction du modèle CP-SAT (72 tâches)...
+    ├─ Variables de décision...
+    ├─ Contrainte C1 : précédences opératoires...
+    ├─ Contrainte C2 : no-overlap machines...
+    ├─ Contrainte C3 : fenêtres de quart...
+    ├─ Contrainte C4 : indisponibilités (aléas)...
+    ├─ Contrainte C5 : affectation unique par tâche...
+    ├─ Contrainte C6 : temps de setup séquence...
+    └─ Fonction objectif...
+  ⚙️  Résolution CP-SAT (timeout=60s)...
+
+  ────────────────────────────────────────────────────────────
+  RÉSULTAT CP-SAT  [ORTOOLS]
+  ────────────────────────────────────────────────────────────
+  Statut         : FEASIBLE ✅
+  Objectif       : 751622265
+  Makespan       : 204h 25min
+  Temps calcul   : 60.254s
+  Backend        : ortools
+
+  Planning par machine :
+
+  🔩 DEB-A
+    07/03 16:10 → 07/03 16:22  OF-HG001     OP10 Débobinage               
+    07/03 20:10 → 07/03 20:28  OF-H002      OP10 Débobinage               
+    07/03 20:28 → 07/03 20:46  OF-H002      OP10 Débobinage               
+    07/03 22:10 → 07/03 22:12  OF-R001      OP10 Débobinage               
+    07/03 22:12 → 07/03 22:14  OF-R001      OP10 Débobinage               
+
+  🔩 DEB-B
+    07/03 14:19 → 07/03 14:49  OF-H001      OP10 Débobinage               
+    07/03 14:49 → 07/03 15:19  OF-H001      OP10 Débobinage               
+
+  🔩 DEB-C
+    07/03 16:10 → 07/03 16:22  OF-HG001     OP10 Débobinage               
+
+  🔩 DECOUPE-01
+    07/03 18:16 → 07/03 20:46  OF-OB001     OP20 Découpe                  
+    07/03 20:46 → 08/03 09:16  OF-H001      OP30 Découpe                  
+    08/03 09:16 → 08/03 14:16  OF-HG001     OP40 Découpe                  
+
+  🔩 DECOUPE-02
+    07/03 18:38 → 07/03 21:58  OF-OB001     OP20 Découpe                  
+    07/03 22:38 → 08/03 15:19  OF-H001      OP30 Découpe                  
+    08/03 15:19 → 08/03 21:59  OF-HG001     OP40 Découpe                  
+    08/03 21:59 → 09/03 07:59  OF-H002      OP30 Découpe                  
+    09/03 07:59 → 09/03 17:59  OF-H002      OP30 Découpe                  
+
+  🔩 EXTRU-01
+    07/03 14:19 → 07/03 15:39  OF-F001      OP10 Extrusion                
+    07/03 15:39 → 07/03 16:59  OF-F001      OP10 Extrusion                
+    08/03 14:10 → 08/03 15:00  OF-F002      OP10 Extrusion                
+    08/03 15:00 → 08/03 15:50  OF-F002      OP10 Extrusion                
+
+  🔩 GAUF-01
+    07/03 21:48 → 08/03 01:08  OF-HG001     OP30 Gaufrage                 
+    08/03 02:17 → 08/03 05:37  OF-HG001     OP30 Gaufrage                 
+
+  🔩 HELIO-A
+    07/03 18:10 → 07/03 22:38  OF-H001      OP20 Hélio                    
+    07/03 22:38 → 07/03 23:21  OF-F001      OP20 Hélio                    
+    08/03 15:50 → 08/03 16:17  OF-F002      OP20 Hélio                    
+
+  🔩 HELIO-B
+    07/03 14:49 → 07/03 19:17  OF-H001      OP20 Hélio                    
+    07/03 19:17 → 07/03 20:00  OF-F001      OP20 Hélio                    
+    07/03 20:00 → 07/03 21:48  OF-HG001     OP20 Hélio                    
+    07/03 21:48 → 08/03 00:29  OF-H002      OP20 Hélio                    
+    08/03 00:29 → 08/03 02:17  OF-HG001     OP20 Hélio                    
+    08/03 02:17 → 08/03 04:58  OF-H002      OP20 Hélio                    
+    08/03 15:00 → 08/03 15:27  OF-F002      OP20 Hélio                    
+
+  🔩 MAS-137A
+    07/03 18:26 → 07/03 19:16  OF-O002      OP20 Massicot                 
+    07/03 22:33 → 07/03 23:23  OF-O001      OP20 Massicot                 
+    08/03 02:40 → 08/03 03:30  OF-O001      OP20 Massicot                 
+    08/03 06:47 → 08/03 07:37  OF-O001      OP20 Massicot                 
+    08/03 10:54 → 08/03 11:44  OF-O001      OP20 Massicot                 
+
+  🔩 MAS-137B
+    07/03 17:54 → 07/03 18:44  OF-O002      OP20 Massicot                 
+
+  🔩 OFFSET-104
+    07/03 14:19 → 07/03 18:26  OF-O002      OP10 Offset                   
+    07/03 18:26 → 07/03 22:33  OF-O001      OP10 Offset                   
+    07/03 22:33 → 08/03 02:40  OF-O001      OP10 Offset                   
+    08/03 02:40 → 08/03 06:47  OF-O001      OP10 Offset                   
+    08/03 06:47 → 08/03 10:54  OF-O001      OP10 Offset                   
+
+  🔩 OFFSET-105
+    07/03 14:19 → 07/03 17:54  OF-O002      OP10 Offset                   
+    07/03 17:54 → 07/03 18:16  OF-OB001     OP10 Offset                   
+    07/03 18:16 → 07/03 18:38  OF-OB001     OP10 Offset                   
+
+  🔩 REFT-LB13
+    07/03 20:00 → 07/03 21:55  OF-F001      OP30 Refente                  
+    08/03 16:17 → 08/03 17:29  OF-F002      OP30 Refente                  
+
+  🔩 REFT-ZQ
+    07/03 22:12 → 07/03 22:50  OF-R001      OP20 Refente                  
+    07/03 22:50 → 07/03 23:28  OF-R001      OP20 Refente                  
+    07/03 23:28 → 08/03 01:08  OF-F001      OP30 Refente                  
+    08/03 15:27 → 08/03 16:30  OF-F002      OP30 Refente                  
+
+  🔩 TABLE-1
+    07/03 22:50 → 08/03 01:50  OF-R001      OP30 Emballage                
+    08/03 01:50 → 08/03 11:50  OF-OB001     OP30 Assemblage               
+    08/03 11:50 → 08/03 14:50  OF-R001      OP30 Emballage                
+    08/03 15:19 → 10/03 17:19  OF-H001      OP40 Tri & emballage           ⚠️  +1629min
+    10/03 17:19 → 14/03 21:19  OF-O001      OP30 Tri & emballage           ⚠️  +4749min
+
+  🔩 TABLE-2
+    07/03 18:44 → 11/03 22:44  OF-O002      OP30 Tri & emballage           ⚠️  +3394min
+    11/03 22:44 → 16/03 02:44  OF-O001      OP30 Tri & emballage           ⚠️  +6514min
+
+  🔩 TABLE-3
+    07/03 21:55 → 08/03 05:55  OF-F001      OP40 Conditionnement          
+    08/03 05:55 → 08/03 13:55  OF-F001      OP40 Conditionnement          
+    08/03 14:16 → 09/03 10:16  OF-HG001     OP50 Tri & emballage          
+    09/03 10:16 → 10/03 06:16  OF-HG001     OP50 Tri & emballage          
+    10/03 06:16 → 11/03 12:16  OF-H002      OP40 Tri & emballage          
+    11/03 12:16 → 15/03 16:16  OF-O001      OP30 Tri & emballage           ⚠️  +5886min
+
+  🔩 TABLE-4
+    07/03 19:16 → 11/03 23:16  OF-O002      OP30 Tri & emballage           ⚠️  +3426min
+    11/03 23:16 → 12/03 04:16  OF-F002      OP40 Conditionnement          
+    12/03 04:16 → 12/03 09:16  OF-F002      OP40 Conditionnement          
+    12/03 09:16 → 13/03 15:16  OF-H002      OP40 Tri & emballage           ⚠️  +2946min
+
+  🔩 TABLE-5
+    07/03 21:58 → 08/03 07:58  OF-OB001     OP30 Assemblage               
+    08/03 09:16 → 10/03 11:16  OF-H001      OP40 Tri & emballage           ⚠️  +1266min
+    10/03 11:16 → 14/03 15:16  OF-O001      OP30 Tri & emballage           ⚠️  +4386min
+  ────────────────────────────────────────────────────────────
+
+────────────────────────────────────────────────────────────
+  RÉSULTAT DU PLANNING
+────────────────────────────────────────────────────────────
+  Stratégie      : CP-SAT [ORTOOLS] — statut: FEASIBLE — objectif: 751622265
+  Makespan       : 204h 25min
+  OF en retard   : 4
+  Retard cumulé  : 569h 47min
+  Temps calcul   : 60.337s
+  Itérations     : 0
+
+  Utilisation machines :
+    DEB-A    [░░░░░░░░░░░░░░░░░░░░] 0.4%
+    DEB-B    [░░░░░░░░░░░░░░░░░░░░] 0.5%
+    DEB-C    [░░░░░░░░░░░░░░░░░░░░] 0.1%
+    DEB-D    [░░░░░░░░░░░░░░░░░░░░] 0.0%
+    DECOUPE-01 [█░░░░░░░░░░░░░░░░░░░] 9.8%
+    DECOUPE-02 [████░░░░░░░░░░░░░░░░] 22.8%
+    EXTRU-01 [░░░░░░░░░░░░░░░░░░░░] 2.1%
+    GAUF-01  [░░░░░░░░░░░░░░░░░░░░] 3.3%
+    HELIO-A  [░░░░░░░░░░░░░░░░░░░░] 2.7%
+    HELIO-B  [█░░░░░░░░░░░░░░░░░░░] 7.1%
+    MAS-115  [░░░░░░░░░░░░░░░░░░░░] 0.0%
+    MAS-137A [░░░░░░░░░░░░░░░░░░░░] 2.0%
+    MAS-137B [░░░░░░░░░░░░░░░░░░░░] 0.4%
+    OFFSET-104 [██░░░░░░░░░░░░░░░░░░] 10.0%
+    OFFSET-105 [░░░░░░░░░░░░░░░░░░░░] 2.1%
+    REFT-FQ11 [░░░░░░░░░░░░░░░░░░░░] 0.0%
+    REFT-FQ13 [░░░░░░░░░░░░░░░░░░░░] 0.0%
+    REFT-LB13 [░░░░░░░░░░░░░░░░░░░░] 1.5%
+    REFT-ZQ  [░░░░░░░░░░░░░░░░░░░░] 1.9%
+    TABLE-1  [████████████████░░░░] 81.2%
+    TABLE-2  [███████████████████░] 97.8%
+    TABLE-3  [██████████████████░░] 91.0%
+    TABLE-4  [█████████████░░░░░░░] 68.5%
+    TABLE-5  [███████████████░░░░░] 78.3%
+────────────────────────────────────────────────────────────
+
+════════════════════════════════════════════════════════════════════════════
+  DIAGRAMME DE GANTT — 07/03 14:19 → 16/03 02:44
+  Légende :   ██ OF-F001  ▓▓ OF-F002  ▒▒ OF-H001  ░░ OF-H002  ■■ OF-HG001  □□ OF-O001  ▪▪ OF-O002  ▫▫ OF-OB001  ██ OF-R001
+════════════════════════════════════════════════════════════════════════════
+  DEB-A    |0 o                                                                     |
+  DEB-B    |o                                                                       |
+  DEB-C    |o                                                                       |
+  DECOUPE-01 | 00[001o                                                                |
+  DECOUPE-02 | [001[00[002[002op                                                      |
+  EXTRU-01 |o       o                                                               |
+  GAUF-01  |  0 o                                                                   |
+  HELIO-A  | 1o     o                                                               |
+  HELIO-B  |[002[   o                                                               |
+  MAS-137A | [0 00 o                                                                |
+  MAS-137B | o                                                                      |
+  OFFSET-104 |[0[001o                                                                 |
+  OFFSET-105 |1o                                                                      |
+  REFT-LB13 |  o      o                                                              |
+  REFT-ZQ  |  1o    o                                                               |
+  TABLE-1  |  0[001o▒▒▒▒▒[001op40]▒▒▒▒□□□□□□□□□□□□□[001op30]□□□□□□□□□□□□□           |
+  TABLE-2  | ▪▪▪▪▪▪▪▪▪▪▪▪▪[002op30]▪▪▪▪▪▪▪▪▪▪▪▪▪□□□□□□□□□□□□□□[001op30]□□□□□□□□□□□□□|
+  TABLE-3  |  [001o[001op5[001op50░[002op40]░□□□□□□□□□□□□□[001op30]□□□□□□□□□□□□□    |
+  TABLE-4  | ▪▪▪▪▪▪▪▪▪▪▪▪▪[002op30]▪▪▪▪▪▪▪▪▪▪[0[002o░[002op40]░                     |
+  TABLE-5  |  01op▒▒▒▒▒[001op40]▒▒▒▒□□□□□□□□□□□□□[001op30]□□□□□□□□□□□□□             |
+           |14:19         07:12         00:05          16:58         09:5102:44|
+════════════════════════════════════════════════════════════════════════════
+
+
+────────────────────────────────────────────────────────────────────────
+  DIAGNOSTIC — CP-SAT (aléas)
+────────────────────────────────────────────────────────────────────────
+
+  KPI                                            Valeur
+  ──────────────────────────────────────────────────────
+  Makespan total                                204.4h
+  OF planifiés OK                                     5
+  OF en retard                                        4
+  OF non planifiés                                    0
+  Retard cumulé                                 569.8h
+
+  📋 PLANNING PAR OF :
+  OF         Produit                         Début             Fin        Statut    Retard  Machines
+  ─────────────────────────────────────────────────────────────────────────────────────────────────────────
+  OF-F001    FILM_SNACK             07/03/2026 14:19  08/03/2026 13:55          ✅ OK         —  HELIO-A, TABLE-3, REFT-LB13,
+  OF-H001    ETI_BOISSON_HELIO      07/03/2026 14:19  10/03/2026 17:19      ❌ RETARD   +27h08m  HELIO-A, DEB-B, DECOUPE-01, 
+  ⚠️      ↳ Cause [OF-H001] : machine(s) saturée(s) : ['TABLE-5', 'TABLE-1'] | préemption par 1 OF prioritaires
+  ⚠️        Deadline : 09/03/2026 14:11  |  Durée planifiée : 75.0h
+  OF-O002    ETI_NGOK_OFFSET        07/03/2026 14:19  11/03/2026 23:16      ❌ RETARD   +57h05m  OFFSET-105, TABLE-4, MAS-137
+  ⚠️      ↳ Cause [OF-O002] : machine(s) saturée(s) : ['TABLE-2'] | préemption par 1 OF prioritaires
+  ⚠️        Deadline : 09/03/2026 14:11  |  Durée planifiée : 105.0h
+  OF-HG001   ETI_COSMETIQUE_HELIO   07/03/2026 16:10  10/03/2026 06:16          ✅ OK         —  DEB-A, TABLE-3, DEB-C, DECOU
+  OF-O001    ETI_SUPERMONT_OFFSET   07/03/2026 18:26  16/03/2026 02:44      ❌ RETARD  +108h33m  MAS-137A, TABLE-3, OFFSET-10
+  ⚠️      ↳ Cause [OF-O001] : machine(s) saturée(s) : ['TABLE-3', 'TABLE-5', 'TABLE-1', 'TABLE-2'] | préemption par 3 OF prioritaires
+  ⚠️        Deadline : 11/03/2026 14:11  |  Durée planifiée : 200.3h
+  OF-OB001   BOITE_PHARMA           07/03/2026 17:54  08/03/2026 11:50          ✅ OK         —  OFFSET-105, DECOUPE-01, TABL
+  OF-H002    ETI_BOISSON_HELIO      07/03/2026 20:10  13/03/2026 15:16      ❌ RETARD   +49h05m  DEB-A, TABLE-4, TABLE-3, DEC
+  ⚠️      ↳ Cause [OF-H002] : machine(s) saturée(s) : ['TABLE-3'] | préemption par 6 OF prioritaires
+  ⚠️        Deadline : 11/03/2026 14:11  |  Durée planifiée : 139.1h
+  OF-F002    FILM_LESSIVE           08/03/2026 14:10  12/03/2026 09:16          ✅ OK         —  TABLE-4, HELIO-A, REFT-LB13,
+  OF-R001    FILM_REFENTE           07/03/2026 22:10  08/03/2026 14:50          ✅ OK         —  DEB-A, TABLE-1, REFT-ZQ
+
+  🔴 GOULOTS (utilisation ≥ 75%) :
+  🔴 TABLE-2        operations_manuelles            97.8%  [CRITIQUE]
+  🔴 TABLE-3        operations_manuelles            91.0%  [CRITIQUE]
+  🟡 TABLE-1        operations_manuelles            81.2%  [ÉLEVÉ]
+  🟡 TABLE-5        operations_manuelles            78.3%  [ÉLEVÉ]
+
+  🔵 SOUS-UTILISÉES (< 20%) :
+     OFFSET-104     impression_offset               10.0%
+     DECOUPE-01     decoupe_emporte_piece            9.8%
+     HELIO-B        impression_helio                 7.1%
+     GAUF-01        gaufrage                         3.3%
+     HELIO-A        impression_helio                 2.7%
+     OFFSET-105     impression_offset                2.1%
+     EXTRU-01       extrusion                        2.1%
+     MAS-137A       coupe                            2.0%
+     REFT-ZQ        refente                          1.9%
+     REFT-LB13      refente                          1.5%
+     DEB-B          debobinage                       0.5%
+     DEB-A          debobinage                       0.4%
+     MAS-137B       coupe                            0.4%
+     DEB-C          debobinage                       0.1%
+
+  💡 RECOMMANDATIONS (8) :
+
+  [1] [URGENT] TABLE-2 (operations_manuelles) saturé à 98%. 5 machine(s) de ce type. → Ajouter une machine ou activer le quart de nuit.
+
+  [2] [URGENT] TABLE-3 (operations_manuelles) saturé à 91%. 5 machine(s) de ce type. → Ajouter une machine ou activer le quart de nuit.
+
+  [3] TABLE-1 (operations_manuelles) saturé à 81%. 5 machine(s) de ce type. → Ajouter une machine ou activer le quart de nuit.
+
+  [4] TABLE-5 (operations_manuelles) saturé à 78%. 5 machine(s) de ce type. → Ajouter une machine ou activer le quart de nuit.
+
+  [5] OF OF-O001 (ELEVE) retard 108h33m. Cause : machine(s) saturée(s) : ['TABLE-3', 'TABLE-5', 'TABLE-1', 'TABLE-2'] | préemption par 3 OF prioritaires. → Passer CRITIQUE + parallelisme_force=True + taille_lot=250,000
+
+  [6] OF OF-O002 (URGENT) retard 57h05m. Cause : machine(s) saturée(s) : ['TABLE-2'] | préemption par 1 OF prioritaires. → Passer CRITIQUE + parallelisme_force=True + taille_lot=250,000
+
+  [7] OF OF-H002 (NORMAL) retard 49h05m. Cause : machine(s) saturée(s) : ['TABLE-3'] | préemption par 6 OF prioritaires. → Passer CRITIQUE + parallelisme_force=True + taille_lot=75,000
+
+  [8] Machines chargées sans quart de nuit : TABLE-1, TABLE-2, TABLE-3, TABLE-4. → Activer TypeQuart.NUIT = +8h/jour de capacité.
+
+  Impact aléas : makespan +0min | retards 4 → 4
+
+════════════════════════════════════════════════════════════════════════
+  RÉSUMÉ EXÉCUTIF — PRÊT POUR AGENT LLM
+════════════════════════════════════════════════════════════════════════
+
+  24 machines / 6 gammes / 9 OF
+  Horizon auto-calculé : 355h | Calendrier : 90j
+  Backend : OR-Tools (production)
+  
+  ✅ Heuristique : 52h53m, 0 retard(s), 189147ms
+  ✅ CP-SAT      : 204h25m, 4 retard(s), 60411ms
+
+  ✅ Jamais de crash — infaisabilité détectée proprement
+  ✅ Horizon calculé dynamiquement (charge réelle × 1.8)
+  ✅ Calendrier auto-extensible (plus de ValueError)
+  ✅ Diagnostic LLM-ready : KPIs, goulots, causes, recommandations
+  ✅ Gestion aléas : panne + maintenance absorbées
+
+  → PRÊT POUR demo_llm.py
+    

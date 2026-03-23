@@ -70,15 +70,33 @@ class Machine:
     statut: StatutMachine = StatutMachine.DISPONIBLE
     dernier_produit_fabrique: Optional[str] = None  # Nom produit (pour calcul setup)
 
+    # Cadences spécifiques par produit (override de vitesse_production)
+    # Clé : nom_produit, Valeur : unités/heure
+    # Exemple imprimerie : même presse, cadences différentes selon poses/feuille
+    #   "ETI_SUPERMONT": 140000,   # 14 poses × 10 000 f/h
+    #   "CETI_WORLDCOLA": 720000,  # 72 poses × 10 000 f/h
+    vitesse_par_produit: dict = field(default_factory=dict)
+
     # Métadonnées
     description: str = ""
-    tags: list[str] = field(default_factory=list)  # Ex: ["haute_precision", "salle_blanche"]
+    tags: list[str] = field(default_factory=list)
 
-    def temps_production_minutes(self, quantite: float) -> float:
-        """Calcule le temps de production en minutes pour une quantité donnée."""
-        if self.vitesse_production <= 0:
+    def temps_production_minutes(
+        self, quantite: float, nom_produit: Optional[str] = None
+    ) -> float:
+        """
+        Calcule le temps de production en minutes pour une quantité donnée.
+        Si nom_produit est fourni et présent dans vitesse_par_produit,
+        utilise la cadence spécifique (poses/feuille différentes selon produit).
+        Sinon utilise vitesse_production par défaut.
+        """
+        if nom_produit and nom_produit in self.vitesse_par_produit:
+            vitesse = self.vitesse_par_produit[nom_produit]
+        else:
+            vitesse = self.vitesse_production
+        if vitesse <= 0:
             raise ValueError(f"Vitesse de production invalide pour {self.id}")
-        return (quantite / self.vitesse_production) * 60
+        return (quantite / vitesse) * 60
 
     def est_disponible(self) -> bool:
         return self.statut == StatutMachine.DISPONIBLE

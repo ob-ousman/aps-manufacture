@@ -194,7 +194,14 @@ class ModeleCPSAT:
         self._makespan = makespan
 
     def _duree_sur_machine(self, t: "Tache", machine) -> int:
-        """Durée totale (production + setup) d'une tâche sur une machine donnée."""
+        """
+        Durée totale (prod + setup) d'une tâche sur une machine donnée.
+        Utilise duree_par_machine pré-calculé si disponible,
+        sinon recalcule à la volée (fallback).
+        """
+        if t.duree_par_machine and machine.id in t.duree_par_machine:
+            return t.duree_par_machine[machine.id]
+        # Fallback : recalcul à la volée
         of = self.parc.get_of(t.of_id)
         lot_qte = self._get_lot_qte(t)
         duree_prod = int(math.ceil(machine.temps_production_minutes(lot_qte)))

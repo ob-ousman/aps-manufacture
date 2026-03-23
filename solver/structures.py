@@ -39,9 +39,13 @@ class Tache:
     machine_assignee: Optional[str] = None
 
     # Temps (en minutes depuis l'origine du planning)
-    duree_min: int = 0               # Durée de production pure
-    setup_min: int = 0               # Setup avant cette tâche
+    duree_min: int = 0               # Durée prod minimale (machine la plus rapide)
+    setup_min: int = 0               # Setup avant cette tâche (machine préférée)
     duree_totale_min: int = 0        # duree_min + setup_min
+
+    # Durée réelle par machine (prod + setup) — calculée pour chaque machine éligible
+    # Clé : machine_id, Valeur : duree_prod + setup
+    duree_par_machine: dict = field(default_factory=dict)
 
     # Fenêtre de planification
     debut_au_plus_tot: datetime = field(default_factory=datetime.now)

@@ -201,10 +201,10 @@ class AgentPlanification:
             return {"succes": False, "message": f"Erreur lors de l'exécution : {e}"}
 
     # ══════════════════════════════════════════════════════════
-    # APPEL LLM
+    # APPEL LLM ANTRHOPIC (ancienne version, à garder pour tests locaux sans clé API)
     # ══════════════════════════════════════════════════════════
 
-    def _appel_llm(self, message: str) -> str:
+    def _appel_llm_old(self, message: str) -> str:
         """
         Appelle l'API Anthropic et retourne le texte brut.
 
@@ -257,222 +257,290 @@ class AgentPlanification:
         self.historique.append({"role": "assistant", "content": raw})
         return raw
 
+    # ══════════════════════════════════════════════════════════
+    # APPEL LLM GROQ (version actuelle, utilisée en production)
+    # ══════════════════════════════════════════════════════════
+    
+    def _appel_llm(self, message: str) -> str:
+        """
+        Appelle l'API Groq et retourne le texte brut.
+
+        La clé API est lue depuis la variable d'environnement GROQ_API_KEY.
+        Si elle est absente → bascule automatiquement en mode mock.
+        """
+        import os
+        import json
+        import urllib.request
+
+        api_key = os.environ.get("GROQ_API_KEY", "")
+        if not api_key:
+            return self._mock_llm(message)
+
+        system = SYSTEM_PROMPT.replace(
+            "{contexte_parc}", contexte_pour_llm(self.parc)
+        )
+
+        # historique
+        self.historique.append({"role": "user", "content": message})
+        messages_envoyes = self.historique[-10:]
+
+        # ajout du system prompt au début
+        messages = [{"role": "system", "content": system}] + messages_envoyes
+
+        payload = json.dumps({
+            "model": self.modele,   # ex: "llama-3.3-70b-versatile"
+            "messages": messages,
+            "max_tokens": 1500,
+            "temperature": 0.2
+        }).encode("utf-8")
+
+        req = urllib.request.Request(
+            "https://api.groq.com/openai/v1/chat/completions",
+            data=payload,
+            headers={
+                "Content-Type": "application/json",
+                "Authorization": f"Bearer {api_key}",
+            },
+            method="POST",
+        )
+
+        try:
+            with urllib.request.urlopen(req, timeout=30) as resp:
+                data = json.loads(resp.read().decode("utf-8"))
+        except Exception as e:
+            print(f"⚠️ Erreur API ({e}) → bascule en mode mock")
+            return self._mock_llm(message)
+
+        raw = data["choices"][0]["message"]["content"]
+
+        self.historique.append({"role": "assistant", "content": raw})
+
+        return raw
+
     def _mock_llm(self, message: str) -> str:
         """
-        Mode mock : simule les réponses du LLM sans appel réseau.
-        Utilisé pour les tests locaux et la validation de l'architecture.
-        Détecte les intentions via des mots-clés simples.
+        Mode mock — détection d'intention par mots-clés avec priorité stricte.
+        Ordre de priorité :
+          1. resoudre_panne   (réparé / remplacé / de retour)
+          2. planifier_maintenance (maintenance / entretien — sans "planning")
+          3. lancer_planning  (planning / relance / calcul / ordonnancement)
+          4. declarer_panne   (panne + machine identifiable)
+          5. modifier_of      (modifie / change un OF)
+          6. creer_of         (crée / nouvel OF)
+          7. demande_explication (pourquoi / explique)
+          8. consulter_etat   (état / bilan / montre)
+          9. inconnu
         """
         from datetime import timedelta
-        import re
         msg = message.lower()
         now = datetime.now()
 
-        # ── Consulter état ────────────────────────────────────
-        if any(k in msg for k in ["état", "etat", "status", "montre", "affiche", "bilan"]):
+        def machine_dans_msg():
+            for mid in self.parc.machines:
+                if mid.lower() in msg:
+                    return mid
+            return None
+
+        def duree_en_min():
+            m = re.search(r'(\d+)\s*h(?:eure)?', msg)
+            if m: return int(m.group(1)) * 60
+            m = re.search(r'(\d+)\s*min', msg)
+            if m: return int(m.group(1))
+            return 120
+
+        def date_dans_msg(fallback_heures=2):
+            m = re.search(r'(\d{2}/\d{2}/\d{4}\s+\d{2}:\d{2})', msg)
+            if m: return m.group(1)
+            return (now + timedelta(hours=fallback_heures)).strftime("%d/%m/%Y %H:%M")
+
+        def quantite_dans_msg():
+            # cherche "400 000" ou "400000"
+            m = re.search(r'(\d[\d\s]{1,8}\d)\b', message)
+            if m:
+                try: return int(m.group(1).replace(" ", "").replace("\xa0", ""))
+                except: pass
+            m = re.search(r'\b(\d+)\b', msg)
+            if m: return int(m.group(1))
+            return 1000
+
+        def produit_gamme():
+            for of in self.parc.ordres_fabrication.values():
+                if of.nom_produit.lower() in msg:
+                    return of.nom_produit, of.gamme_id
+            for g in self.parc.gammes.values():
+                if g.nom_produit.lower() in msg:
+                    return g.nom_produit, g.id
+            g = list(self.parc.gammes.values())[0]
+            return g.nom_produit, g.id
+
+        # ── 1. RÉSOLUTION PANNE ───────────────────────────────────────
+        mots_resol = ["réparé", "reparé", "réparée", "reparee", "remplacé", "remplacee",
+                      "de nouveau disponible", "disponible à nouveau", "fixé", "fixee",
+                      "est réparée", "est reparee", "technicien a"]
+        if any(k in msg for k in mots_resol):
+            mid = machine_dans_msg() or list(self.parc.machines.keys())[0]
             return json.dumps({
-                "intention": "consulter_etat",
-                "confiance": 0.95,
+                "intention": "resoudre_panne", "confiance": 0.96,
+                "validation": {"valide": True, "erreurs": [], "avertissements": [], "suggestions": []},
+                "params": {"machine_id": mid, "notes_resolution": message[:120]},
+                "message_utilisateur": f"✅ {mid} de nouveau opérationnelle. Recalcul du planning recommandé.",
+                "necessite_confirmation": False, "message_confirmation": ""
+            })
+
+        # ── 2. MAINTENANCE PRÉVENTIVE ────────────────────────────────
+        mots_maint = ["maintenance", "entretien", "révision", "nettoyage cylindre",
+                      "maintenance préventive", "planifie une mainten"]
+        is_maint = any(k in msg for k in mots_maint)
+        is_planning = any(k in msg for k in ["planning", "ordonnancement", "relance", "calcul du"])
+        if is_maint and not is_planning:
+            mid = machine_dans_msg() or list(self.parc.machines.keys())[0]
+            duree = duree_en_min()
+            debut = date_dans_msg(fallback_heures=3)
+            return json.dumps({
+                "intention": "planifier_maintenance", "confiance": 0.94,
+                "validation": {"valide": True, "erreurs": [], "avertissements": [], "suggestions": []},
+                "params": {
+                    "machine_id": mid, "debut": debut, "duree_min": duree,
+                    "description": message[:150], "recurrente": False,
+                    "periodicite_jours": 7, "nb_occurrences": 1
+                },
+                "message_utilisateur": f"🔧 Maintenance planifiée sur {mid} : {duree}min à {debut}.",
+                "necessite_confirmation": False, "message_confirmation": ""
+            })
+
+        # ── 3. LANCER PLANNING ───────────────────────────────────────
+        mots_plan = ["planning", "ordonnancement", "planif", "relance", "lance le calcul",
+                     "recalcul", "calcul du planning", "lance le planning", "lancer"]
+        if any(k in msg for k in mots_plan):
+            cpsat = any(k in msg for k in ["cpsat", "cp-sat", "cp sat", "optimis"])
+            solver = "cpsat" if cpsat else "heuristique"
+            return json.dumps({
+                "intention": "lancer_planning", "confiance": 0.98,
+                "validation": {"valide": True, "erreurs": [], "avertissements": [], "suggestions": []},
+                "params": {"horizon_heures": 0, "solver": solver, "of_ids": None},
+                "message_utilisateur": f"Lancement ordonnancement (solver={solver}, horizon auto).",
+                "necessite_confirmation": False, "message_confirmation": ""
+            })
+
+        # ── 4. DÉCLARER PANNE ────────────────────────────────────────
+        mots_panne = ["panne", "cassé", "brisé", "tombée en panne", "hors service",
+                      "machine arrêtée", "est tombé", "vient de tomber"]
+        if any(k in msg for k in mots_panne):
+            mid = machine_dans_msg()
+            if not mid:
+                return json.dumps({
+                    "intention": "inconnu", "confiance": 0.45,
+                    "validation": {"valide": False,
+                                   "erreurs": ["Machine non identifiée — précisez l'ID (ex: HELIO-A, OFFSET-105)"],
+                                   "avertissements": [], "suggestions": []},
+                    "params": {},
+                    "message_utilisateur": "Quelle machine est en panne ? Exemples : HELIO-A, OFFSET-105, GAUF-01",
+                    "necessite_confirmation": False, "message_confirmation": ""
+                })
+            duree = duree_en_min()
+            sev = "MAJEURE" if duree >= 240 else ("MODEREE" if duree >= 60 else "MINEURE")
+            return json.dumps({
+                "intention": "declarer_panne", "confiance": 0.97,
+                "validation": {
+                    "valide": True, "erreurs": [],
+                    "avertissements": [f"⚠️ Impact potentiel sur les OF utilisant {mid}"],
+                    "suggestions": ["Recalculer le planning après déclaration"]
+                },
+                "params": {"machine_id": mid, "duree_estimee_min": duree,
+                           "severite": sev, "description": message[:120]},
+                "message_utilisateur": f"🔴 Panne {mid} enregistrée ({duree}min, {sev}). Recalcul recommandé.",
+                "necessite_confirmation": False, "message_confirmation": ""
+            })
+
+        # ── 5. MODIFIER OF ───────────────────────────────────────────
+        if any(k in msg for k in ["modifie", "modifier", "change", "repousse", "avance"]):
+            of_id = None
+            for oid in self.parc.ordres_fabrication:
+                if oid.lower() in msg:
+                    of_id = oid; break
+            if of_id:
+                params = {"of_id": of_id}
+                if "critique" in msg: params["urgence"] = "CRITIQUE"
+                elif "urgent" in msg: params["urgence"] = "URGENT"
+                return json.dumps({
+                    "intention": "modifier_of", "confiance": 0.88,
+                    "validation": {"valide": True, "erreurs": [], "avertissements": [], "suggestions": []},
+                    "params": params,
+                    "message_utilisateur": f"OF {of_id} modifié.",
+                    "necessite_confirmation": False, "message_confirmation": ""
+                })
+
+        # ── 6. CRÉER OF ──────────────────────────────────────────────
+        mots_creer = ["crée", "cree", "créer", "créé", "nouveau", "nouvel", "creer"]
+        if any(k in msg for k in mots_creer):
+            produit, gamme_id = produit_gamme()
+            qte = quantite_dans_msg()
+            lot = max(1, qte // 2)
+            urgence = "CRITIQUE" if "critique" in msg else ("URGENT" if "urgent" in msg else "NORMAL")
+            deadline = date_dans_msg(fallback_heures=48)
+            of_id = f"OF-{now.strftime('%Y%m%d%H%M%S')}"
+            return json.dumps({
+                "intention": "creer_of", "confiance": 0.92,
+                "validation": {
+                    "valide": True, "erreurs": [],
+                    "avertissements": (["⚠️ OF urgent — vérifier disponibilité machines"] if urgence in ("URGENT","CRITIQUE") else []),
+                    "suggestions": (["Activer parallelisme_force pour tenir le délai"] if urgence in ("URGENT","CRITIQUE") else [])
+                },
+                "params": {
+                    "id": of_id, "nom_produit": produit, "gamme_id": gamme_id,
+                    "quantite_cible": qte, "taille_lot": lot, "unite": "unité",
+                    "urgence": urgence, "client": "", "reference_commande": "",
+                    "date_lancement_souhaitee": now.strftime("%d/%m/%Y %H:%M"),
+                    "date_fin_souhaitee": deadline,
+                    "parallelisme_force": urgence in ("URGENT","CRITIQUE"),
+                    "machines_forcees": {}, "machines_interdites": [],
+                    "notes": message[:200],
+                },
+                "message_utilisateur": f"OF {of_id} créé : {qte:,} {produit} ({urgence}), deadline {deadline}.",
+                "necessite_confirmation": False, "message_confirmation": ""
+            })
+
+        # ── 7. DEMANDE D'EXPLICATION ─────────────────────────────────
+        if any(k in msg for k in ["pourquoi", "explique", "comment", "raison", "priorité", "prioritaire"]):
+            ofs = self.parc.of_a_planifier()[:5]
+            expl = "Ordre de priorité calculé par le moteur :\n"
+            for i, of in enumerate(ofs, 1):
+                retard_str = " ⚠️ EN RETARD (+500pts)" if of.en_retard else ""
+                expl += f"  #{i} {of.id} — {of.urgence.name}, score={of.poids_priorite}{retard_str}\n"
+            expl += "\nLe score = urgence×100 + retard×500 + taille_lot/100."
+            return json.dumps({
+                "intention": "demande_explication", "confiance": 0.90,
+                "validation": {"valide": True, "erreurs": [], "avertissements": [], "suggestions": []},
+                "params": {},
+                "message_utilisateur": expl,
+                "necessite_confirmation": False, "message_confirmation": ""
+            })
+
+        # ── 8. CONSULTER ÉTAT ────────────────────────────────────────
+        if any(k in msg for k in ["état", "etat", "status", "montre", "affiche", "bilan", "résumé"]):
+            return json.dumps({
+                "intention": "consulter_etat", "confiance": 0.95,
                 "validation": {"valide": True, "erreurs": [], "avertissements": [], "suggestions": []},
                 "params": {"filtre": "all"},
                 "message_utilisateur": "Voici l'état actuel du parc de production.",
-                "necessite_confirmation": False,
-                "message_confirmation": ""
+                "necessite_confirmation": False, "message_confirmation": ""
             })
 
-        # ── Panne machine ─────────────────────────────────────
-        if any(k in msg for k in ["panne", "cassé", "cassee", "brisé", "arrêt", "broken"]):
-            machine_id = "FR-01"
-            for mid in self.parc.machines:
-                if mid.lower() in msg:
-                    machine_id = mid
-                    break
-            # Extraire durée si mentionnée
-            import re
-            duree = 120
-            m = re.search(r'(\d+)\s*h(?:eure)?', msg)
-            if m:
-                duree = int(m.group(1)) * 60
-            else:
-                m = re.search(r'(\d+)\s*min', msg)
-                if m:
-                    duree = int(m.group(1))
-            return json.dumps({
-                "intention": "declarer_panne",
-                "confiance": 0.97,
-                "validation": {
-                    "valide": True,
-                    "erreurs": [],
-                    "avertissements": [f"⚠️  Impact sur les OF utilisant {machine_id}"],
-                    "suggestions": ["Recalculer le planning après déclaration"]
-                },
-                "params": {
-                    "machine_id": machine_id,
-                    "duree_estimee_min": duree,
-                    "severite": "MAJEURE" if duree >= 240 else "MODEREE",
-                    "description": message[:100]
-                },
-                "message_utilisateur": f"Panne {machine_id} enregistrée — durée estimée : {duree}min. Recalcul recommandé.",
-                "necessite_confirmation": False,
-                "message_confirmation": ""
-            })
-
-        # ── Résolution panne ──────────────────────────────────
-        if any(k in msg for k in ["réparé", "reparé", "réparée", "reparee", "de retour", "disponible", "terminé", "fixé"]):
-            machine_id = "FR-01"
-            for mid in self.parc.machines:
-                if mid.lower() in msg:
-                    machine_id = mid
-                    break
-            return json.dumps({
-                "intention": "resoudre_panne",
-                "confiance": 0.96,
-                "validation": {"valide": True, "erreurs": [], "avertissements": [], "suggestions": []},
-                "params": {
-                    "machine_id": machine_id,
-                    "notes_resolution": message[:100]
-                },
-                "message_utilisateur": f"✅ {machine_id} de nouveau opérationnelle. Recalcul du planning recommandé.",
-                "necessite_confirmation": False,
-                "message_confirmation": ""
-            })
-
-        # ── Lancer planning ───────────────────────────────────
-        if any(k in msg for k in ["planning", "ordonnancement", "planif", "calcul", "lance", "relance"]):
-            import re
-            horizon = 72
-            m = re.search(r'(\d+)\s*h', msg)
-            if m:
-                horizon = int(m.group(1))
-            return json.dumps({
-                "intention": "lancer_planning",
-                "confiance": 0.98,
-                "validation": {"valide": True, "erreurs": [], "avertissements": [], "suggestions": []},
-                "params": {"horizon_heures": horizon, "of_ids": None, "forcer_recalcul_complet": False},
-                "message_utilisateur": f"Lancement de l'ordonnancement sur {horizon}h pour tous les OF en attente.",
-                "necessite_confirmation": False,
-                "message_confirmation": ""
-            })
-
-        # ── Créer OF ──────────────────────────────────────────
-        if any(k in msg for k in ["crée", "cree", "créer", "créé", "nouveau", "nouvel", "of", "ordre"]):
-            import re
-            quantite = 100
-            m = re.search(r'(\d+)\s*(pièce|piece|unit|u\b)', msg)
-            if m:
-                quantite = int(m.group(1))
-            produit = "PIECE_A"
-            for g in self.parc.gammes.values():
-                if g.nom_produit.lower() in msg:
-                    produit = g.nom_produit
-                    break
-            gamme = self.parc.get_gamme_produit(produit)
-            gamme_id = gamme.id if gamme else list(self.parc.gammes.keys())[0]
-            urgence = "URGENT" if any(k in msg for k in ["urgent", "critique", "priorité"]) else "NORMAL"
-            deadline = (now + timedelta(hours=24)).strftime("%d/%m/%Y %H:%M")
-            m_deadline = re.search(r'deadline\s+(\d{2}/\d{2}/\d{4}\s+\d{2}:\d{2})', msg)
-            if m_deadline:
-                deadline = m_deadline.group(1)
-            of_id = f"OF-{now.strftime('%Y%m%d%H%M%S')}"
-            # Trouver client
-            client = ""
-            for mot in ["airbus", "renault", "psa", "bmw", "stellantis"]:
-                if mot in msg:
-                    client = mot.capitalize()
-                    break
-            avertissements = []
-            if urgence in ("URGENT", "CRITIQUE"):
-                avertissements.append("⚠️  OF urgent — vérifier la disponibilité des machines")
-            return json.dumps({
-                "intention": "creer_of",
-                "confiance": 0.92,
-                "validation": {
-                    "valide": True,
-                    "erreurs": [],
-                    "avertissements": avertissements,
-                    "suggestions": (["Activer parallelisme_force pour tenir le délai"] if urgence == "URGENT" else [])
-                },
-                "params": {
-                    "id": of_id,
-                    "nom_produit": produit,
-                    "gamme_id": gamme_id,
-                    "quantite_cible": quantite,
-                    "taille_lot": min(quantite, 60),
-                    "unite": "pièce",
-                    "urgence": urgence,
-                    "client": client,
-                    "reference_commande": "",
-                    "date_lancement_souhaitee": now.strftime("%d/%m/%Y %H:%M"),
-                    "date_fin_souhaitee": deadline,
-                    "parallelisme_force": urgence in ("URGENT", "CRITIQUE"),
-                    "machines_forcees": {},
-                    "machines_interdites": [],
-                    "notes": ""
-                },
-                "message_utilisateur": f"OF {of_id} créé : {quantite} {produit} (urgence: {urgence}).",
-                "necessite_confirmation": False,
-                "message_confirmation": ""
-            })
-
-        # ── Maintenance ───────────────────────────────────────
-        if any(k in msg for k in ["maintenance", "entretien", "révision"]):
-            import re
-            machine_id = list(self.parc.machines.keys())[0]
-            for mid in self.parc.machines:
-                if mid.lower() in msg:
-                    machine_id = mid
-                    break
-            duree = 120
-            m = re.search(r'(\d+)\s*min', msg)
-            if m:
-                duree = int(m.group(1))
-            debut = (now + timedelta(hours=2)).strftime("%d/%m/%Y %H:%M")
-            return json.dumps({
-                "intention": "planifier_maintenance",
-                "confiance": 0.94,
-                "validation": {"valide": True, "erreurs": [], "avertissements": [], "suggestions": []},
-                "params": {
-                    "machine_id": machine_id,
-                    "debut": debut,
-                    "duree_min": duree,
-                    "description": "Maintenance préventive planifiée",
-                    "recurrente": False,
-                    "periodicite_jours": 7,
-                    "nb_occurrences": 1,
-                },
-                "message_utilisateur": f"Maintenance planifiée sur {machine_id} : {duree}min à partir de {debut}.",
-                "necessite_confirmation": False,
-                "message_confirmation": ""
-            })
-
-        # ── Explication ───────────────────────────────────────
-        if any(k in msg for k in ["pourquoi", "explique", "comment", "raison", "comprend"]):
-            ofs_tries = self.parc.of_a_planifier()
-            explication = "Voici l'ordre de priorité basé sur les poids calculés :\n"
-            for i, of in enumerate(ofs_tries[:3], 1):
-                explication += f"  #{i} {of.id} — urgence {of.urgence.name}, poids {of.poids_priorite}"
-                if of.en_retard:
-                    explication += " (EN RETARD +500pts)"
-                explication += "\n"
-            return json.dumps({
-                "intention": "demande_explication",
-                "confiance": 0.90,
-                "validation": {"valide": True, "erreurs": [], "avertissements": [], "suggestions": []},
-                "params": {},
-                "message_utilisateur": explication,
-                "necessite_confirmation": False,
-                "message_confirmation": ""
-            })
-
-        # ── Inconnu ───────────────────────────────────────────
+        # ── 9. INCONNU ───────────────────────────────────────────────
         return json.dumps({
-            "intention": "inconnu",
-            "confiance": 0.30,
-            "validation": {"valide": False, "erreurs": ["Demande non reconnue"], "avertissements": [], "suggestions": []},
+            "intention": "inconnu", "confiance": 0.30,
+            "validation": {"valide": False,
+                           "erreurs": ["Demande non reconnue"],
+                           "avertissements": [], "suggestions": []},
             "params": {},
-            "message_utilisateur": "Je n'ai pas compris votre demande. Exemples : 'état du parc', 'panne FR-01 2h', 'lance le planning', 'crée OF 100 PIECE_A urgent'.",
-            "necessite_confirmation": False,
-            "message_confirmation": ""
+            "message_utilisateur": (
+                "Je n'ai pas compris. Essayez :\n"
+                "  • 'état du parc'\n"
+                "  • 'panne HELIO-A 3h'\n"
+                "  • 'lance le planning'\n"
+                "  • 'crée OF 500 000 ETI_BOISSON_HELIO urgent'"
+            ),
+            "necessite_confirmation": False, "message_confirmation": ""
         })
 
     # ══════════════════════════════════════════════════════════
@@ -697,22 +765,48 @@ class AgentPlanification:
         }
 
     def _exec_lancer_planning(self, params: dict) -> dict:
-        from solver import MoteurOrdonnancement, afficher_gantt, afficher_planning_detaille
+        import math, traceback
+        from solver import MoteurOrdonnancement, MoteurOrdonnanCPSAT, afficher_gantt
 
-        horizon = int(params.get("horizon_heures", 72))
-        of_ids = params.get("of_ids")  # None = tous
+        # Calcul automatique de l'horizon depuis la charge réelle
+        horizon_demande = int(params.get("horizon_heures", 0))
+        horizon = self._calculer_horizon_auto() if horizon_demande == 0 else horizon_demande
+        solver_type = params.get("solver", "heuristique").lower()
+        of_ids = params.get("of_ids")
 
-        print(f"\n  ⚙️  Lancement de l'ordonnancement (horizon={horizon}h)...")
-        moteur = MoteurOrdonnancement(
-            parc=self.parc,
-            horizon_heures=horizon,
-            timeout_sec=30,
-            nb_iterations_ls=300,
-        )
-        resultat = moteur.planifier(of_ids=of_ids)
+        print(f"\n  ⚙️  Lancement ordonnancement — horizon={horizon}h, solver={solver_type}")
+
+        MoteurClass = MoteurOrdonnanCPSAT if "cpsat" in solver_type or "cp" in solver_type else MoteurOrdonnancement
+        kwargs = {} if MoteurClass == MoteurOrdonnanCPSAT else {"nb_iterations_ls": 300}
+
+        try:
+            moteur = MoteurClass(parc=self.parc, horizon_heures=horizon, timeout_sec=45, **kwargs)
+            resultat = moteur.planifier(of_ids=of_ids)
+        except Exception as e:
+            tb = traceback.format_exc()
+            print(f"  ❌ Erreur solver : {e}")
+            print(tb)
+            return {
+                "succes": False,
+                "message": f"Erreur lors du calcul : {e}. Essayer d'augmenter l'horizon ou réduire les OF.",
+                "detail_technique": str(e),
+            }
+
         self.dernier_resultat = resultat
-
         afficher_gantt(resultat, largeur=64, par="machine")
+
+        # Diagnostic rapide
+        non_plan = [t for t in resultat.taches if t.debut_planifie is None]
+        avertissements = []
+        if non_plan:
+            oids = list(set(t.of_id for t in non_plan))
+            avertissements.append(
+                f"⚠️  {len(non_plan)} tâches non planifiées sur : {', '.join(oids)}. "
+                f"Horizon actuel : {horizon}h. Essayer horizon={horizon*2}h."
+            )
+        goulots = [mid for mid, tx in resultat.taux_utilisation_machines.items() if tx >= 80]
+        if goulots:
+            avertissements.append(f"🔴 Goulots détectés : {', '.join(goulots)}")
 
         return {
             "succes": True,
@@ -721,12 +815,37 @@ class AgentPlanification:
             "retard_total_h": round(resultat.retard_total_minutes / 60, 1),
             "temps_calcul_ms": round(resultat.temps_calcul_sec * 1000, 1),
             "taux_utilisation": resultat.taux_utilisation_machines,
+            "avertissements": avertissements,
             "message": (
-                f"✅ Planning calculé : makespan {round(resultat.makespan_minutes/60,1)}h, "
-                f"{resultat.nb_of_en_retard} OF en retard."
+                f"✅ Planning calculé ({solver_type}) : makespan {round(resultat.makespan_minutes/60,1)}h, "
+                f"{resultat.nb_of_en_retard} OF en retard, calcul {round(resultat.temps_calcul_sec*1000)}ms."
             ),
             "recommande_planning": False,
         }
+
+    def _calculer_horizon_auto(self, marge: float = 1.8) -> int:
+        """Calcule l'horizon minimum depuis la charge réelle des OF en attente."""
+        import math
+        charge: dict[str, float] = {}
+        for of in self.parc.of_a_planifier():
+            gamme = self.parc.get_gamme(of.gamme_id)
+            if not gamme:
+                continue
+            for op in gamme.operations:
+                if not op.machines_compatibles:
+                    continue
+                m = self.parc.get_machine(op.machines_compatibles[0])
+                if not m:
+                    continue
+                vit = m.vitesse_par_produit.get(of.nom_produit, m.vitesse_production) or 1
+                charge[m.type_machine] = charge.get(m.type_machine, 0) + of.quantite_cible / vit
+        nb = {m.type_machine: 0 for m in self.parc.machines.values()}
+        for m in self.parc.machines.values():
+            nb[m.type_machine] += 1
+        if not charge:
+            return 168
+        max_eff = max(ch / nb.get(mt, 1) for mt, ch in charge.items())
+        return max(72, math.ceil(max_eff * marge) + 48)
 
     def _exec_consulter_etat(self, params: dict) -> dict:
         etat = self.parc.etat_parc()

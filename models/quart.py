@@ -93,9 +93,19 @@ class CalendrierProduction:
     def prochain_debut_quart(self, dt: datetime) -> datetime:
         """
         Retourne le prochain début de quart après dt.
-        Utile pour planifier une tâche après une pause inter-quart.
+        Jamais de ValueError : étend le calendrier automatiquement si nécessaire.
         """
         for quart in self.generer_quarts():
             if quart.debut > dt:
                 return quart.debut
-        raise ValueError(f"Aucun quart disponible après {dt}")
+        # Dépasse la fin du calendrier → prolongation automatique
+        ordre = [TypeQuart.MATIN, TypeQuart.APREM, TypeQuart.NUIT]
+        date_ext = self.date_fin + timedelta(days=1)
+        for _ in range(365):
+            for type_q in ordre:
+                if type_q in self.quarts_actifs:
+                    q = Quart(type_quart=type_q, date_quart=date_ext)
+                    if q.debut > dt:
+                        return q.debut
+            date_ext += timedelta(days=1)
+        return dt + timedelta(hours=8)  # fallback ultime

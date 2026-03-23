@@ -1,0 +1,21 @@
+# APS — dépendances Python
+# pip install -r requirements.txt
+
+# API
+fastapi>=0.111.0
+uvicorn[standard]>=0.29.0
+python-multipart>=0.0.9    # pour les uploads de fichiers
+
+# Validation
+pydantic>=2.7.0
+
+# Solver (optionnel — active le backend CP-SAT réel)
+# ortools>=9.10.4067
+
+# LLM (optionnel — active l'agent ARIA réel)
+# anthropic>=0.28.0          # si tu veux passer par le SDK officiel
+# Sinon l'agent utilise urllib.request natif (aucune dep)
+
+
+# Démarrer le backend
+#uvicorn api.main:app --reload --port 8000

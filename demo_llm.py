@@ -1,259 +1,259 @@
 """
 demo_llm.py
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-Démonstration de la couche LLM en mode conversation.
+ARIA — Assistant IA de planification industrielle
+Parc : Imprimerie & Emballage (24 machines réelles)
 
-Lance une séquence de messages simulant un opérateur de production,
-puis ouvre une boucle interactive (si souhaité).
-
-Scénario simulé :
+Scénario automatique (9 étapes) :
   1.  État global du parc
-  2.  Créer un OF urgent pour Airbus
-  3.  Déclarer une panne sur FR-01 (2h estimées)
-  4.  Lancer le recalcul du planning
-  5.  FR-01 réparée en 1h → résoudre la panne
-  6.  Relancer le planning
-  7.  Question libre en langage naturel
+  2.  Créer OF urgent hélio (client BRASSERIE EST)
+  3.  Lancer le planning initial
+  4.  Panne sur HELIO-A (3h — rupture racle)
+  5.  Recalcul post-panne → HELIO-B absorbe
+  6.  HELIO-A réparée
+  7.  Relancer le planning
+  8.  Maintenance préventive GAUF-01 (nettoyage)
+  9.  Explication priorisation OF-F001 vs OF-O001
+
+Mode interactif disponible après le scénario.
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 """
 
 import sys
 from datetime import datetime, timedelta
 
+# ── Imports projet ────────────────────────────────────────────
 from models import (
     Machine, SetupConfig, GammeOperatoire, Operation, TypeOperation,
     OrdreFabrication, NiveauUrgence, CalendrierProduction, TypeQuart,
     ParcIndustriel,
 )
 from llm import AgentPlanification
+from llm.schemas import TypeIntention
 
+# ── Imports du parc réel (réutilise demo_reel2) ───────────────
+# On importe directement les fonctions du vrai parc
+import importlib.util, os, sys as _sys
 
-# ─────────────────────────────────────────────────────────────
-# Construction du parc de démo
-# ─────────────────────────────────────────────────────────────
+def _charger_demo_reel():
+    """Charge construire_parc et creer_ofs depuis demo_reel2.py."""
+    # Chercher le fichier dans le répertoire courant ou parent
+    for chemin in ["demo_reel2.py", "demo_reel_2.py"]:
+        if os.path.exists(chemin):
+            spec = importlib.util.spec_from_file_location("demo_reel2", chemin)
+            mod  = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(mod)
+            return mod
+    return None
 
-def construire_parc() -> ParcIndustriel:
-    parc = ParcIndustriel(nom="Atelier Mécanique Précision")
-    setup = SetupConfig(
-        temps_defaut_min=30,
-        matrice_changement={
-            "PIECE_A": {"PIECE_B": 20},
-            "PIECE_B": {"PIECE_A": 20},
-        }
-    )
-    parc.ajouter_machine(Machine(
-        id="FR-01", nom="Fraiseuse CNC #1", type_machine="fraiseuse_cnc",
-        vitesse_production=12.0, arret_inter_quart=True,
-        quarts_autorises=[TypeQuart.MATIN, TypeQuart.APREM], setup=setup,
-    ))
-    parc.ajouter_machine(Machine(
-        id="FR-02", nom="Fraiseuse CNC #2", type_machine="fraiseuse_cnc",
-        vitesse_production=10.0, arret_inter_quart=True,
-        quarts_autorises=list(TypeQuart), setup=setup,
-    ))
-    parc.ajouter_machine(Machine(
-        id="TO-01", nom="Tour CN", type_machine="tour_cn",
-        vitesse_production=18.0, arret_inter_quart=False,
-        quarts_autorises=list(TypeQuart),
-        setup=SetupConfig(temps_defaut_min=15),
-    ))
-    parc.ajouter_machine(Machine(
-        id="CT-01", nom="Table Contrôle", type_machine="controle",
-        vitesse_production=30.0, arret_inter_quart=True,
-        quarts_autorises=[TypeQuart.MATIN, TypeQuart.APREM],
-        setup=SetupConfig(temps_defaut_min=5),
-    ))
-    parc.ajouter_gamme(GammeOperatoire(
-        id="GAM-A", nom_produit="PIECE_A", version="v2",
-        operations=[
-            Operation(10, "Fraisage ébauche", TypeOperation.USINAGE,
-                      ["FR-01", "FR-02"], parallelisme_autorise=True),
-            Operation(20, "Tournage finition", TypeOperation.USINAGE, ["TO-01"]),
-            Operation(30, "Contrôle dimensionnel", TypeOperation.CONTROLE, ["CT-01"]),
-        ]
-    ))
-    parc.ajouter_gamme(GammeOperatoire(
-        id="GAM-B", nom_produit="PIECE_B", version="v1",
-        operations=[
-            Operation(10, "Fraisage complet", TypeOperation.USINAGE,
-                      ["FR-01", "FR-02"], parallelisme_autorise=True),
-            Operation(20, "Contrôle visuel", TypeOperation.CONTROLE, ["CT-01"]),
-        ]
-    ))
-    parc.calendrier = CalendrierProduction(
-        date_debut=datetime.now().date(),
-        date_fin=(datetime.now() + timedelta(days=5)).date(),
-        quarts_actifs=list(TypeQuart),
-    )
-    # OF préexistants
-    now = datetime.now()
-    parc.ajouter_of(OrdreFabrication(
-        id="OF-001", nom_produit="PIECE_A", gamme_id="GAM-A",
-        quantite_cible=120, taille_lot=60, urgence=NiveauUrgence.NORMAL,
-        date_lancement_souhaitee=now, date_fin_souhaitee=now + timedelta(hours=48),
-        client="Renault SAS",
-    ))
-    parc.ajouter_of(OrdreFabrication(
-        id="OF-002", nom_produit="PIECE_B", gamme_id="GAM-B",
-        quantite_cible=80, taille_lot=40, urgence=NiveauUrgence.URGENT,
-        date_lancement_souhaitee=now, date_fin_souhaitee=now + timedelta(hours=20),
-        client="PSA Groupe",
-    ))
-    return parc
+# ══════════════════════════════════════════════════════════════
+# UTILITAIRES AFFICHAGE
+# ══════════════════════════════════════════════════════════════
 
+def sep_op(label: str):
+    """Séparateur pour chaque message de l'opérateur."""
+    print(f"\n{'━'*70}")
+    print(f"  👤 OPÉRATEUR : {label}")
+    print('━'*70)
 
-# ─────────────────────────────────────────────────────────────
-# Helpers d'affichage
-# ─────────────────────────────────────────────────────────────
-
-def sep(titre: str):
-    print(f"\n{'━'*68}")
-    print(f"  👤 OPÉRATEUR : {titre}")
-    print('━'*68)
-
+def sep_section(titre: str):
+    print(f"\n{'═'*70}")
+    print(f"  {titre}")
+    print('═'*70)
 
 def afficher_resultat(res: dict):
-    succes_icon = "✅" if res.get("succes") else "❌"
-    print(f"\n  {succes_icon} {res.get('message', '')}")
+    """Affiche le résultat d'une action exécutée."""
+    icon = "✅" if res.get("succes") else "❌"
+    print(f"\n  {icon} {res.get('message', '')}")
+    for av in res.get("avertissements", []):
+        print(f"  {av}")
     if res.get("recommande_planning"):
         print("  💡 Recalcul du planning recommandé.")
     if res.get("of_impactes"):
-        print(f"  ⚠️  OF impactés : {res['of_impactes']}")
+        print(f"  ⚠️  OF impactés par la panne : {res['of_impactes']}")
     if res.get("of_en_retard", 0) > 0:
-        print(f"  ⚠️  {res['of_en_retard']} OF en retard — retard cumulé : {res.get('retard_total_h', 0)}h")
+        print(f"  ⚠️  {res['of_en_retard']} OF en retard — {res.get('retard_total_h',0):.1f}h cumulées")
+    if not res.get("succes") and res.get("detail_technique"):
+        print(f"  🔧 Détail : {res['detail_technique']}")
+
+def traiter_et_executer(agent: AgentPlanification, message: str, force: bool = False):
+    """Traite un message + exécute l'action si valide. Robuste."""
+    reponse = agent.traiter(message)
+    if reponse.intention in (
+        TypeIntention.CONSULTER_ETAT,
+        TypeIntention.CONSULTER_PLANNING,
+        TypeIntention.DEMANDE_EXPLICATION,
+    ):
+        res = agent.executer(reponse)
+        afficher_resultat(res)
+    elif reponse.est_executable():
+        res = agent.executer(reponse, force=force)
+        afficher_resultat(res)
+    else:
+        print(f"\n  ⚠️  Non exécuté — erreurs :")
+        for e in reponse.validation.erreurs:
+            print(f"     {e}")
+    return reponse
 
 
-# ─────────────────────────────────────────────────────────────
+# ══════════════════════════════════════════════════════════════
 # SCÉNARIO AUTOMATIQUE
-# ─────────────────────────────────────────────────────────────
+# ══════════════════════════════════════════════════════════════
 
 def run_scenario(agent: AgentPlanification):
     now = datetime.now()
-    deadline_urgente = (now + timedelta(hours=18)).strftime("%d/%m/%Y %H:%M")
-    deadline_maint   = (now + timedelta(hours=3)).strftime("%d/%m/%Y %H:%M")
+    dl_urgent  = (now + timedelta(hours=20)).strftime("%d/%m/%Y %H:%M")
+    dl_maint   = (now + timedelta(hours=6)).strftime("%d/%m/%Y %H:%M")
 
     etapes = [
+        # ── 1. État ───────────────────────────────────────────
         (
             "Montre-moi l'état du parc",
-            "Consultation de l'état global"
+            "Consultation état global — 24 machines, 9 OF en attente"
         ),
+
+        # ── 2. Créer OF urgent ────────────────────────────────
         (
-            f"Crée un OF urgent : 160 PIECE_B pour Airbus, "
-            f"deadline {deadline_urgente}, référence CMD-AIR-2026-88, lots de 80",
-            "Création OF urgent"
+            f"Crée un OF urgent : 400 000 ETI_BOISSON_HELIO pour la BRASSERIE EST, "
+            f"gamme GAM-ETI-HELIO, deadline {dl_urgent}, lots de 200 000, "
+            f"référence CMD-BE-2026-44. Client en attente, ligne à l'arrêt.",
+            "Création OF urgent hélio — deadline 20h"
         ),
+
+        # ── 3. Planning initial ───────────────────────────────
         (
-            "Lance le calcul du planning sur 72h",
-            "Ordonnancement initial"
+            "Lance le calcul du planning sur tous les OF",
+            "Planning initial — 10 OF actifs"
         ),
+
+        # ── 4. Panne HELIO-A ──────────────────────────────────
         (
-            "Panne sur FR-01, durée estimée 2 heures, broche endommagée",
-            "Déclaration panne"
+            "HELIO-A vient de tomber en panne — rupture de la racle couleur n°3, "
+            "durée estimée 3 heures. Machine arrêtée immédiatement.",
+            "Panne critique HELIO-A — impact direct sur 4 OF hélio"
         ),
+
+        # ── 5. Recalcul post-panne ────────────────────────────
         (
-            "Relance le planning suite à la panne",
-            "Recalcul après panne"
+            "Relance le planning suite à la panne HELIO-A — "
+            "HELIO-B doit absorber la charge",
+            "Recalcul — redistribution sur HELIO-B"
         ),
+
+        # ── 6. HELIO-A réparée ────────────────────────────────
         (
-            "FR-01 est réparée, joint changé par le technicien",
-            "Résolution panne"
+            "HELIO-A est réparée, la racle a été remplacée par le technicien, "
+            "machine disponible immédiatement",
+            "Résolution panne HELIO-A — retour capacité normale"
         ),
+
+        # ── 7. Relancer planning ──────────────────────────────
         (
-            "Relance le planning maintenant que FR-01 est de retour",
-            "Recalcul après réparation"
+            "Relance le planning maintenant que HELIO-A est de retour, "
+            "utilise CP-SAT pour optimiser",
+            "Planning optimisé CP-SAT — 2 hélios disponibles"
         ),
+
+        # ── 8. Maintenance GAUF-01 ────────────────────────────
         (
-            f"Planifie une maintenance préventive sur TO-01 le {deadline_maint}, durée 90 minutes",
-            "Maintenance préventive"
+            f"Planifie une maintenance préventive sur GAUF-01 "
+            f"le {dl_maint}, durée 90 minutes — nettoyage cylindres gaufreurs",
+            "Maintenance préventive gaufreuse"
         ),
+
+        # ── 9. Question LLM libre ─────────────────────────────
         (
-            "Explique-moi pourquoi OF-001 est moins prioritaire que OF-002",
-            "Question d'explication"
+            "Explique-moi pourquoi OF-F001 (FILM_SNACK) est prioritaire "
+            "sur OF-O001 (ETI_SUPERMONT_OFFSET) alors que OF-O001 a "
+            "une quantité bien plus importante",
+            "Demande d'explication priorisation"
         ),
     ]
 
-    for message, label in etapes:
-        sep(message)
-        reponse = agent.traiter(message)
-        if reponse.est_executable():
-            res = agent.executer(reponse)
-            afficher_resultat(res)
-        elif reponse.intention in (
-            TypeIntention.CONSULTER_ETAT,
-            TypeIntention.DEMANDE_EXPLICATION,
-            TypeIntention.CONSULTER_PLANNING,
-        ):
-            agent.executer(reponse)
-        else:
-            print(f"\n  ⚠️  Non exécuté : {reponse.validation.erreurs}")
+    for i, (message, label) in enumerate(etapes, 1):
+        sep_op(f"[{i}/{len(etapes)}] {label}")
+        traiter_et_executer(agent, message)
 
-    print(f"\n{'═'*68}")
-    print("  ✅ Scénario automatique terminé")
-    print(f"{'═'*68}\n")
+    sep_section("✅ SCÉNARIO AUTOMATIQUE TERMINÉ")
+    print(f"""
+  Résumé des 9 étapes :
+  1.  État parc       → aperçu 24 machines + OF en attente
+  2.  Créer OF urgent → ETI_BOISSON_HELIO / BRASSERIE EST
+  3.  Planning init   → horizon auto-calculé, Heuristique
+  4.  Panne HELIO-A   → déclaration + impact OF hélio
+  5.  Recalcul panne  → redistribution sur HELIO-B
+  6.  Réparation      → HELIO-A disponible
+  7.  Planning optim  → CP-SAT, 2 hélios actifs
+  8.  Maintenance     → GAUF-01 planifiée 90min
+  9.  Explication LLM → raisonnement priorisation
+    """)
 
 
-# ─────────────────────────────────────────────────────────────
+# ══════════════════════════════════════════════════════════════
 # BOUCLE INTERACTIVE
-# ─────────────────────────────────────────────────────────────
+# ══════════════════════════════════════════════════════════════
 
 def run_interactif(agent: AgentPlanification):
-    from llm.schemas import TypeIntention
-    print(f"\n{'═'*68}")
-    print("  💬 MODE INTERACTIF — tape 'quit' pour quitter")
-    print(f"{'═'*68}")
-    print("  Exemples de commandes :")
-    print("   • Crée un OF : 200 PIECE_A pour BMW, urgent, deadline demain 18h")
-    print("   • Panne sur FR-02, durée estimée 3h")
-    print("   • FR-02 est réparée")
-    print("   • Lance le planning")
-    print("   • État du parc\n")
+    sep_section("💬 MODE INTERACTIF — tape 'quit' pour quitter")
+    print("""
+  Exemples de commandes :
+   • "État du parc"
+   • "Crée un OF : 500 000 ETI_NGOK_OFFSET pour PAFIC, urgent, gamme GAM-OFFSET-ETI, deadline demain 18h"
+   • "Panne sur OFFSET-105, durée estimée 4h"
+   • "OFFSET-105 est réparé"
+   • "Lance le planning avec CP-SAT"
+   • "Planifie maintenance sur MAS-137A dans 2h, durée 60 minutes"
+   • "Pourquoi OF-H001 est avant OF-O001 ?"
+    """)
 
     while True:
         try:
             message = input("  Vous > ").strip()
         except (EOFError, KeyboardInterrupt):
             break
-
         if not message:
             continue
-        if message.lower() in ("quit", "exit", "q"):
+        if message.lower() in ("quit", "exit", "q", "quitter"):
             print("  Au revoir !\n")
             break
-
-        reponse = agent.traiter(message)
-        if reponse.est_executable():
-            res = agent.executer(reponse)
-            afficher_resultat(res)
-        elif reponse.intention in (
-            TypeIntention.CONSULTER_ETAT,
-            TypeIntention.DEMANDE_EXPLICATION,
-            TypeIntention.CONSULTER_PLANNING,
-        ):
-            agent.executer(reponse)
-        elif reponse.necessite_confirmation:
-            confirm = input(f"\n  ❓ {reponse.message_confirmation} [o/n] > ").strip().lower()
-            if confirm in ("o", "oui", "y", "yes"):
-                res = agent.executer(reponse, force=True)
-                afficher_resultat(res)
-        else:
-            if reponse.validation.erreurs:
-                print(f"\n  ❌ Action bloquée :")
-                for e in reponse.validation.erreurs:
-                    print(f"     {e}")
+        reponse = traiter_et_executer(agent, message)
+        if reponse.necessite_confirmation:
+            try:
+                confirm = input(f"\n  ❓ {reponse.message_confirmation} [o/n] > ").strip().lower()
+                if confirm in ("o", "oui", "y", "yes"):
+                    res = agent.executer(reponse, force=True)
+                    afficher_resultat(res)
+            except (EOFError, KeyboardInterrupt):
+                break
 
 
-# ─────────────────────────────────────────────────────────────
+# ══════════════════════════════════════════════════════════════
 # MAIN
-# ─────────────────────────────────────────────────────────────
+# ══════════════════════════════════════════════════════════════
 
 if __name__ == "__main__":
-    from llm.schemas import TypeIntention
+    sep_section("🏭 ARIA — PLANIFICATEUR INDUSTRIEL IA — Imprimerie & Emballage")
 
-    print(f"\n{'═'*68}")
-    print("  🏭 PLANIFICATEUR INDUSTRIEL IA — démarrage")
-    print(f"{'═'*68}")
+    # ── Charger le vrai parc imprimerie ──────────────────────
+    import os
+    mod = _charger_demo_reel()
+    if mod:
+        print("  ✅ Parc réel chargé depuis demo_reel2.py")
+        parc = mod.construire_parc(horizon_jours=90)
+        mod.creer_ofs(parc)
+    else:
+        # Fallback : parc minimal si demo_reel2.py introuvable
+        print("  ⚠️  demo_reel2.py non trouvé — parc de fallback utilisé")
+        from demo_reel_2 import construire_parc, creer_ofs
+        parc = construire_parc(horizon_jours=90)
+        creer_ofs(parc)
 
-    parc = construire_parc()
+    print(f"\n  Parc : {parc.nom}")
+    print(f"  {len(parc.machines)} machines / {len(parc.gammes)} gammes / "
+          f"{len(parc.ordres_fabrication)} OF")
+    print(f"  Backend ARIA : {'API Anthropic' if os.environ.get('ANTHROPIC_API_KEY') else 'Mode mock (ANTHROPIC_API_KEY non définie)'}")
+
+    # ── Initialiser ARIA ─────────────────────────────────────
     agent = AgentPlanification(parc)
 
     mode = sys.argv[1] if len(sys.argv) > 1 else "scenario"
@@ -262,10 +262,12 @@ if __name__ == "__main__":
         run_interactif(agent)
     else:
         run_scenario(agent)
-        # Proposer le mode interactif après le scénario
+        # Proposer mode interactif
         try:
             rep = input("\n  Continuer en mode interactif ? [o/n] > ").strip().lower()
             if rep in ("o", "oui", "y"):
                 run_interactif(agent)
         except (EOFError, KeyboardInterrupt):
             pass
+
+    print("\n  ARIA terminé.\n")

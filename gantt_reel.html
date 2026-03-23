@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Planning Imprimerie — 10 machines</title>
+  <style>
+    :root {
+      --row-h: 36px;
+      --label-w: 140px;
+      --header-h: 56px;
+      --bg: #1a1a2e;
+      --surface: #16213e;
+      --surface2: #0f3460;
+      --text: #e0e0e0;
+      --text-dim: #888;
+      --border: #333;
+      --accent: #e94560;
+      --setup-opacity: 0.35;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Segoe UI', system-ui, sans-serif; background: var(--bg); color: var(--text); }
+
+    /* ── Layout ── */
+    #app { display: flex; flex-direction: column; height: 100vh; }
+    #topbar { background: var(--surface); padding: 10px 16px; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 16px; flex-shrink: 0; }
+    #topbar h1 { font-size: 15px; font-weight: 600; }
+    .kpi { background: var(--surface2); padding: 4px 10px; border-radius: 4px; font-size: 12px; }
+    .kpi span { font-weight: 700; color: #7dd3fc; }
+    .kpi.warn span { color: var(--accent); }
+    #controls { margin-left: auto; display: flex; gap: 8px; }
+    button { background: var(--surface2); border: 1px solid var(--border); color: var(--text); padding: 4px 10px; border-radius: 4px; cursor: pointer; font-size: 12px; }
+    button:hover { background: #1a4a7a; }
+
+    /* ── Gantt ── */
+    #gantt-wrap { display: flex; flex: 1; overflow: hidden; }
+    #label-col { width: var(--label-w); flex-shrink: 0; background: var(--surface); border-right: 1px solid var(--border); overflow: hidden; }
+    #label-header { height: var(--header-h); border-bottom: 1px solid var(--border); display: flex; align-items: flex-end; padding: 4px 8px; font-size: 11px; color: var(--text-dim); }
+    .machine-label { height: var(--row-h); display: flex; align-items: center; padding: 0 8px; font-size: 12px; border-bottom: 1px solid var(--border); cursor: default; user-select: none; }
+    .machine-label:hover { background: var(--surface2); }
+    .machine-label .util { margin-left: auto; font-size: 10px; color: var(--text-dim); }
+    .util-high { color: #f87171 !important; }
+    .util-med  { color: #fbbf24 !important; }
+    .util-ok   { color: #4ade80 !important; }
+
+    #chart-col { flex: 1; overflow: auto; position: relative; }
+    #time-header { height: var(--header-h); position: sticky; top: 0; z-index: 10; background: var(--surface); border-bottom: 1px solid var(--border); }
+    #time-ruler { position: relative; height: 100%; }
+    .tick { position: absolute; top: 0; height: 100%; border-left: 1px solid var(--border); }
+    .tick-label { position: absolute; bottom: 4px; font-size: 10px; color: var(--text-dim); white-space: nowrap; transform: translateX(-50%); }
+    .tick-day { border-left-color: #444; }
+    .tick-label-day { color: #aaa; font-weight: 600; }
+
+    #gantt-body { position: relative; }
+    .row { height: var(--row-h); border-bottom: 1px solid var(--border); position: relative; }
+    .row:nth-child(even) { background: rgba(255,255,255,0.02); }
+    .bar { position: absolute; top: 4px; height: calc(var(--row-h) - 8px); border-radius: 3px; cursor: pointer; transition: opacity 0.15s; overflow: hidden; display: flex; align-items: center; }
+    .bar:hover { z-index: 20; outline: 2px solid white; }
+    .bar.filtered { opacity: 0.12 !important; }
+    .bar-setup { opacity: var(--setup-opacity); border-radius: 3px 0 0 3px; }
+    .bar-prod  { border-radius: 0 3px 3px 0; }
+    .bar-label { font-size: 10px; color: rgba(255,255,255,0.9); padding: 0 4px; white-space: nowrap; overflow: hidden; font-weight: 500; }
+    .deadline-line { position: absolute; top: 0; width: 2px; background: var(--accent); opacity: 0.7; pointer-events: none; z-index: 5; }
+    .deadline-line.retard { opacity: 1; background: #ff4444; box-shadow: 0 0 6px #ff444488; }
+    .now-line { position: absolute; top: 0; width: 2px; background: #22d3ee; opacity: 0.8; pointer-events: none; z-index: 6; }
+
+    /* ── Tooltip ── */
+    #tooltip { position: fixed; background: #0f172a; border: 1px solid var(--accent); border-radius: 6px; padding: 10px 14px; font-size: 12px; pointer-events: none; z-index: 1000; display: none; max-width: 280px; box-shadow: 0 4px 20px rgba(0,0,0,0.6); }
+    #tooltip .tt-title { font-weight: 700; color: #7dd3fc; margin-bottom: 6px; }
+    #tooltip .tt-row { display: flex; justify-content: space-between; gap: 12px; margin: 2px 0; }
+    #tooltip .tt-key { color: var(--text-dim); }
+    #tooltip .tt-val { font-weight: 600; }
+    #tooltip .tt-retard { color: var(--accent); font-weight: 700; margin-top: 6px; }
+
+    /* ── Légende OF ── */
+    #legend { background: var(--surface); border-top: 1px solid var(--border); padding: 8px 16px; display: flex; flex-wrap: wrap; gap: 8px; flex-shrink: 0; max-height: 80px; overflow-y: auto; }
+    .leg-item { display: flex; align-items: center; gap: 5px; cursor: pointer; padding: 3px 8px; border-radius: 4px; border: 1px solid transparent; font-size: 11px; transition: border-color 0.15s; }
+    .leg-item:hover { border-color: var(--border); }
+    .leg-item.active { border-color: white; }
+    .leg-color { width: 12px; height: 12px; border-radius: 2px; flex-shrink: 0; }
+
+    /* ── Non planifiées ── */
+    #non-planif { background: #1a0a0a; border-top: 2px solid var(--accent); padding: 8px 16px; flex-shrink: 0; display: none; }
+    #non-planif h3 { color: var(--accent); font-size: 12px; margin-bottom: 6px; }
+    #non-planif .np-list { display: flex; flex-wrap: wrap; gap: 6px; }
+    .np-item { background: rgba(233,69,96,0.15); border: 1px solid var(--accent); padding: 2px 8px; border-radius: 3px; font-size: 11px; }
+  </style>
+</head>
+<body>
+<div id="app">
+
+  <!-- Topbar -->
+  <div id="topbar">
+    <h1>🏭 Planning Imprimerie — 10 machines</h1>
+    <div class="kpi">Makespan <span id="mk"></span></div>
+    <div class="kpi" id="kpi-retard">OF en retard <span id="kpi-retard-val"></span></div>
+    <div class="kpi">Calcul <span id="kpi-calcul"></span></div>
+    <div class="kpi">Stratégie <span id="kpi-strat"></span></div>
+    <div id="controls">
+      <button onclick="zoom(0.7)">🔍 −</button>
+      <button onclick="zoom(1.4)">🔍 +</button>
+      <button onclick="resetZoom()">↺ Reset</button>
+      <button onclick="toggleVue()">⇄ Vue</button>
+    </div>
+  </div>
+
+  <!-- Gantt principal -->
+  <div id="gantt-wrap">
+    <div id="label-col">
+      <div id="label-header">Machine / Util.</div>
+      <div id="label-body"></div>
+    </div>
+    <div id="chart-col">
+      <div id="time-header"><div id="time-ruler"></div></div>
+      <div id="gantt-body"></div>
+    </div>
+  </div>
+
+  <!-- Légende OF -->
+  <div id="legend"></div>
+
+  <!-- Non planifiées -->
+  <div id="non-planif">
+    <h3>⚠️ Tâches non planifiées</h3>
+    <div class="np-list" id="np-list"></div>
+  </div>
+
+</div>
+
+<!-- Tooltip -->
+<div id="tooltip"></div>
+
+<script>
+// ── Données injectées depuis Python ───────────────────────────
+const TASKS     = [{"id": "OF-H002_8b71de5b_op10", "of_id": "OF-H002", "machine": "DEB-A", "op": 10, "nom_op": "Débobinage", "debut": "2026-03-08T06:03:00", "fin": "2026-03-08T06:21:00", "setup_fin": null, "duree_min": 18, "setup_min": 0, "deadline": "2026-03-12T00:03:00", "retard": false, "color": "#4e79a7"}, {"id": "OF-H002_8b71de5b_op20", "of_id": "OF-H002", "machine": "HELIO-A", "op": 20, "nom_op": "Impression Hélio", "debut": "2026-03-08T06:21:00", "fin": "2026-03-08T09:01:00", "setup_fin": null, "duree_min": 160, "setup_min": 0, "deadline": "2026-03-12T00:03:00", "retard": false, "color": "#4e79a7"}, {"id": "OF-H002_8b71de5b_op30", "of_id": "OF-H002", "machine": "DECOUPE-01", "op": 30, "nom_op": "Découpe", "debut": "2026-03-08T09:01:00", "fin": "2026-03-08T16:31:00", "setup_fin": null, "duree_min": 450, "setup_min": 0, "deadline": "2026-03-12T00:03:00", "retard": false, "color": "#4e79a7"}, {"id": "OF-H002_8d12ccf8_op10", "of_id": "OF-H002", "machine": "DEB-A", "op": 10, "nom_op": "Débobinage", "debut": "2026-03-08T06:21:00", "fin": "2026-03-08T06:49:00", "setup_fin": "2026-03-08T06:31:00", "duree_min": 18, "setup_min": 10, "deadline": "2026-03-12T00:03:00", "retard": false, "color": "#4e79a7"}, {"id": "OF-H002_8d12ccf8_op20", "of_id": "OF-H002", "machine": "HELIO-B", "op": 20, "nom_op": "Impression Hélio", "debut": "2026-03-08T06:49:00", "fin": "2026-03-08T09:38:00", "setup_fin": null, "duree_min": 169, "setup_min": 0, "deadline": "2026-03-12T00:03:00", "retard": false, "color": "#4e79a7"}, {"id": "OF-H002_8d12ccf8_op30", "of_id": "OF-H002", "machine": "DECOUPE-01", "op": 30, "nom_op": "Découpe", "debut": "2026-03-08T16:31:00", "fin": "2026-03-09T00:46:00", "setup_fin": "2026-03-08T17:16:00", "duree_min": 450, "setup_min": 45, "deadline": "2026-03-12T00:03:00", "retard": false, "color": "#4e79a7"}];
+const MACHINES  = ["DEB-A", "DECOUPE-01", "HELIO-A", "HELIO-B"];
+const TAUX      = {"HELIO-A": 14.2, "HELIO-B": 15.0, "OFFSET-105": 0.0, "DECOUPE-01": 84.1, "GAUF-01": 0.0, "MAS-137A": 0.0, "DEB-A": 4.1, "REFT-ZQ": 0.0, "EXTRU-01": 0.0, "TABLE-1": 0.0};
+const NON_PLAN  = [{"id": "OF-F001_06467244_op10", "of_id": "OF-F001", "op": 10, "nom_op": "Extrusion"}, {"id": "OF-F001_06467244_op20", "of_id": "OF-F001", "op": 20, "nom_op": "Hélio"}, {"id": "OF-F001_06467244_op30", "of_id": "OF-F001", "op": 30, "nom_op": "Refente"}, {"id": "OF-F001_06467244_op40", "of_id": "OF-F001", "op": 40, "nom_op": "Conditionnement"}, {"id": "OF-F001_0979432a_op10", "of_id": "OF-F001", "op": 10, "nom_op": "Extrusion"}, {"id": "OF-F001_0979432a_op20", "of_id": "OF-F001", "op": 20, "nom_op": "Hélio"}, {"id": "OF-F001_0979432a_op30", "of_id": "OF-F001", "op": 30, "nom_op": "Refente"}, {"id": "OF-F001_0979432a_op40", "of_id": "OF-F001", "op": 40, "nom_op": "Conditionnement"}, {"id": "OF-H001_bebd7cb3_op10", "of_id": "OF-H001", "op": 10, "nom_op": "Débobinage"}, {"id": "OF-H001_bebd7cb3_op20", "of_id": "OF-H001", "op": 20, "nom_op": "Impression Hélio"}, {"id": "OF-H001_bebd7cb3_op30", "of_id": "OF-H001", "op": 30, "nom_op": "Découpe"}, {"id": "OF-H001_bebd7cb3_op40", "of_id": "OF-H001", "op": 40, "nom_op": "Tri & emballage"}, {"id": "OF-H001_29811e0d_op10", "of_id": "OF-H001", "op": 10, "nom_op": "Débobinage"}, {"id": "OF-H001_29811e0d_op20", "of_id": "OF-H001", "op": 20, "nom_op": "Impression Hélio"}, {"id": "OF-H001_29811e0d_op30", "of_id": "OF-H001", "op": 30, "nom_op": "Découpe"}, {"id": "OF-H001_29811e0d_op40", "of_id": "OF-H001", "op": 40, "nom_op": "Tri & emballage"}, {"id": "OF-HG001_86b59848_op10", "of_id": "OF-HG001", "op": 10, "nom_op": "Débobinage"}, {"id": "OF-HG001_86b59848_op20", "of_id": "OF-HG001", "op": 20, "nom_op": "Impression Hélio"}, {"id": "OF-HG001_86b59848_op30", "of_id": "OF-HG001", "op": 30, "nom_op": "Gaufrage"}, {"id": "OF-HG001_86b59848_op40", "of_id": "OF-HG001", "op": 40, "nom_op": "Découpe"}, {"id": "OF-HG001_86b59848_op50", "of_id": "OF-HG001", "op": 50, "nom_op": "Tri & emballage"}, {"id": "OF-HG001_00c131a1_op10", "of_id": "OF-HG001", "op": 10, "nom_op": "Débobinage"}, {"id": "OF-HG001_00c131a1_op20", "of_id": "OF-HG001", "op": 20, "nom_op": "Impression Hélio"}, {"id": "OF-HG001_00c131a1_op30", "of_id": "OF-HG001", "op": 30, "nom_op": "Gaufrage"}, {"id": "OF-HG001_00c131a1_op40", "of_id": "OF-HG001", "op": 40, "nom_op": "Découpe"}, {"id": "OF-HG001_00c131a1_op50", "of_id": "OF-HG001", "op": 50, "nom_op": "Tri & emballage"}, {"id": "OF-O001_4d49aeff_op10", "of_id": "OF-O001", "op": 10, "nom_op": "Impression Offset"}, {"id": "OF-O001_4d49aeff_op20", "of_id": "OF-O001", "op": 20, "nom_op": "Coupe massicot"}, {"id": "OF-O001_4d49aeff_op30", "of_id": "OF-O001", "op": 30, "nom_op": "Tri & emballage"}, {"id": "OF-O001_f98fe545_op10", "of_id": "OF-O001", "op": 10, "nom_op": "Impression Offset"}, {"id": "OF-O001_f98fe545_op20", "of_id": "OF-O001", "op": 20, "nom_op": "Coupe massicot"}, {"id": "OF-O001_f98fe545_op30", "of_id": "OF-O001", "op": 30, "nom_op": "Tri & emballage"}, {"id": "OF-OB001_c1177165_op10", "of_id": "OF-OB001", "op": 10, "nom_op": "Impression Offset"}, {"id": "OF-OB001_c1177165_op20", "of_id": "OF-OB001", "op": 20, "nom_op": "Coupe massicot"}, {"id": "OF-OB001_c1177165_op30", "of_id": "OF-OB001", "op": 30, "nom_op": "Tri & emballage"}, {"id": "OF-OB001_bb49e466_op10", "of_id": "OF-OB001", "op": 10, "nom_op": "Impression Offset"}, {"id": "OF-OB001_bb49e466_op20", "of_id": "OF-OB001", "op": 20, "nom_op": "Coupe massicot"}, {"id": "OF-OB001_bb49e466_op30", "of_id": "OF-OB001", "op": 30, "nom_op": "Tri & emballage"}, {"id": "OF-H002_8b71de5b_op40", "of_id": "OF-H002", "op": 40, "nom_op": "Tri & emballage"}, {"id": "OF-H002_8d12ccf8_op40", "of_id": "OF-H002", "op": 40, "nom_op": "Tri & emballage"}];
+const SUMMARY   = {"titre": "Planning Imprimerie — 10 machines", "strategie": "Priority Dispatching + Local Search", "makespan_h": 18.7, "of_en_retard": 0, "retard_h": 0.0, "calcul_ms": 6249, "t_min": "2026-03-08T06:03:00", "t_max": "2026-03-09T00:46:00"};
+const OF_IDS    = ["OF-H002"];
+const PALETTE   = {"OF-H002": "#4e79a7"};
+
+// ── État ──────────────────────────────────────────────────────
+let pxPerMin   = 0.4;      // échelle initiale
+let activeOF   = new Set(OF_IDS);  // tous actifs
+let tMin       = new Date(SUMMARY.t_min);
+let tMax       = new Date(SUMMARY.t_max);
+const dureeTotMin = (tMax - tMin) / 60000;
+
+// ── Init ──────────────────────────────────────────────────────
+window.addEventListener('DOMContentLoaded', () => {
+  // KPIs
+  document.getElementById('mk').textContent =
+    SUMMARY.makespan_h + 'h';
+  const kpiRet = document.getElementById('kpi-retard');
+  document.getElementById('kpi-retard-val').textContent = SUMMARY.of_en_retard;
+  if (SUMMARY.of_en_retard > 0) kpiRet.classList.add('warn');
+  document.getElementById('kpi-calcul').textContent  = SUMMARY.calcul_ms + ' ms';
+  document.getElementById('kpi-strat').textContent   = SUMMARY.strategie;
+
+  buildLegend();
+  buildNonPlanif();
+  render();
+});
+
+// ── Légende OF ────────────────────────────────────────────────
+function buildLegend() {
+  const leg = document.getElementById('legend');
+  OF_IDS.forEach(oid => {
+    const div = document.createElement('div');
+    div.className = 'leg-item active';
+    div.dataset.of = oid;
+    div.innerHTML = `<div class="leg-color" style="background:${PALETTE[oid]}"></div>${oid}`;
+    div.onclick = () => toggleFilter(oid, div);
+    leg.appendChild(div);
+  });
+}
+
+function toggleFilter(oid, el) {
+  if (activeOF.has(oid)) {
+    activeOF.delete(oid);
+    el.classList.remove('active');
+  } else {
+    activeOF.add(oid);
+    el.classList.add('active');
+  }
+  document.querySelectorAll('.bar').forEach(b => {
+    const filtered = !activeOF.has(b.dataset.of);
+    b.classList.toggle('filtered', filtered);
+  });
+}
+
+// ── Non planifiées ────────────────────────────────────────────
+function buildNonPlanif() {
+  if (NON_PLAN.length === 0) return;
+  const sec = document.getElementById('non-planif');
+  sec.style.display = 'block';
+  const list = document.getElementById('np-list');
+  NON_PLAN.forEach(t => {
+    const d = document.createElement('div');
+    d.className = 'np-item';
+    d.textContent = `${t.of_id} OP${String(t.op).padStart(2,'0')} ${t.nom_op}`;
+    list.appendChild(d);
+  });
+}
+
+// ── Rendu principal ───────────────────────────────────────────
+function render() {
+  const totalW = Math.round(dureeTotMin * pxPerMin);
+  renderLabels();
+  renderRuler(totalW);
+  renderBars(totalW);
+}
+
+function renderLabels() {
+  const body = document.getElementById('label-body');
+  body.innerHTML = '';
+  MACHINES.forEach(mid => {
+    const div = document.createElement('div');
+    div.className = 'machine-label';
+    const tx = TAUX[mid] || 0;
+    const cls = tx >= 80 ? 'util-high' : tx >= 50 ? 'util-med' : 'util-ok';
+    div.innerHTML = `<span>${mid}</span><span class="util ${cls}">${tx.toFixed(1)}%</span>`;
+    body.appendChild(div);
+  });
+}
+
+function renderRuler(totalW) {
+  const ruler = document.getElementById('time-ruler');
+  ruler.style.width = totalW + 'px';
+  ruler.innerHTML = '';
+
+  // Choisir un pas adapté
+  const dureeTotH = dureeTotMin / 60;
+  let pasH = dureeTotH <= 24 ? 1 : dureeTotH <= 72 ? 6 : dureeTotH <= 240 ? 24 : 48;
+
+  let cur = new Date(tMin);
+  // Aligner sur heure ronde
+  cur.setMinutes(0, 0, 0);
+  while (cur <= tMax) {
+    const elapsed = (cur - tMin) / 60000;
+    const x = Math.round(elapsed * pxPerMin);
+    if (x >= 0 && x <= totalW) {
+      const isDay = (cur.getHours() === 0);
+      const tick = document.createElement('div');
+      tick.className = 'tick' + (isDay ? ' tick-day' : '');
+      tick.style.left = x + 'px';
+      const label = document.createElement('div');
+      label.className = 'tick-label' + (isDay ? ' tick-label-day' : '');
+      label.style.left = x + 'px';
+      const dh = (cur - tMin) / 3600000;
+      label.textContent = dh < 48 ? cur.toLocaleTimeString('fr',{hour:'2-digit',minute:'2-digit'})
+                                   : 'J+' + Math.floor(dh/24);
+      ruler.appendChild(tick);
+      ruler.appendChild(label);
+    }
+    cur = new Date(cur.getTime() + pasH * 3600000);
+  }
+}
+
+function renderBars(totalW) {
+  const body = document.getElementById('gantt-body');
+  body.innerHTML = '';
+  body.style.width  = totalW + 'px';
+  body.style.height = (MACHINES.length * 36) + 'px';
+
+  // Maintenant
+  const now = new Date();
+  if (now > tMin && now < tMax) {
+    const line = document.createElement('div');
+    line.className = 'now-line';
+    line.style.left   = Math.round((now - tMin) / 60000 * pxPerMin) + 'px';
+    line.style.height = (MACHINES.length * 36) + 'px';
+    body.appendChild(line);
+  }
+
+  MACHINES.forEach((mid, rowIdx) => {
+    const row = document.createElement('div');
+    row.className = 'row';
+    row.style.width = totalW + 'px';
+
+    // Tâches de cette machine
+    const mTasks = TASKS.filter(t => t.machine === mid);
+
+    // Deadlines distinctes sur cette machine
+    const seenDeadlines = new Set();
+    mTasks.forEach(t => {
+      if (t.deadline && !seenDeadlines.has(t.deadline)) {
+        seenDeadlines.add(t.deadline);
+        const dl = new Date(t.deadline);
+        const x = Math.round((dl - tMin) / 60000 * pxPerMin);
+        if (x >= 0 && x <= totalW) {
+          const line = document.createElement('div');
+          line.className = 'deadline-line' + (t.retard ? ' retard' : '');
+          line.style.left   = x + 'px';
+          line.style.height = '100%';
+          line.title = 'Deadline ' + t.of_id + ' : ' + dl.toLocaleString('fr');
+          row.appendChild(line);
+        }
+      }
+    });
+
+    mTasks.forEach(t => {
+      const tDebut = new Date(t.debut);
+      const tFin   = new Date(t.fin);
+      const x = Math.round((tDebut - tMin) / 60000 * pxPerMin);
+      const w = Math.max(2, Math.round((tFin - tDebut) / 60000 * pxPerMin));
+      const col = t.color;
+
+      if (t.setup_min > 0 && t.setup_fin) {
+        const tSetupFin = new Date(t.setup_fin);
+        const ws = Math.max(1, Math.round((tSetupFin - tDebut) / 60000 * pxPerMin));
+        const setup = document.createElement('div');
+        setup.className = 'bar bar-setup';
+        setup.style.cssText = `left:${x}px;width:${ws}px;background:${col};`;
+        setup.dataset.of = t.of_id;
+        row.appendChild(setup);
+      }
+
+      const prod = document.createElement('div');
+      const xProd = t.setup_fin
+        ? Math.round((new Date(t.setup_fin) - tMin) / 60000 * pxPerMin)
+        : x;
+      const wProd = Math.max(2, x + w - xProd);
+      prod.className = 'bar bar-prod' + (t.retard ? ' retard-bar' : '');
+      prod.style.cssText = `left:${xProd}px;width:${wProd}px;background:${col};`;
+      if (t.retard) prod.style.outline = '2px solid #ff4444';
+      prod.dataset.of = t.of_id;
+
+      // Label si barre assez large
+      if (wProd > 40) {
+        const lbl = document.createElement('div');
+        lbl.className = 'bar-label';
+        lbl.textContent = t.of_id.replace('OF-','') + ' OP' + String(t.op).padStart(2,'0');
+        prod.appendChild(lbl);
+      }
+
+      // Tooltip
+      prod.addEventListener('mouseenter', (e) => showTooltip(e, t));
+      prod.addEventListener('mousemove',  (e) => moveTooltip(e));
+      prod.addEventListener('mouseleave', hideTooltip);
+      row.appendChild(prod);
+    });
+
+    body.appendChild(row);
+  });
+}
+
+// ── Tooltip ───────────────────────────────────────────────────
+function showTooltip(e, t) {
+  const tt = document.getElementById('tooltip');
+  const dl = t.deadline ? new Date(t.deadline) : null;
+  const debut = new Date(t.debut);
+  const fin   = new Date(t.fin);
+  const fmt = dt => dt.toLocaleString('fr', {day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
+  let retardStr = '';
+  if (t.retard && dl) {
+    const retardMin = Math.round((fin - dl) / 60000);
+    retardStr = `<div class="tt-retard">⚠️ RETARD : +${Math.floor(retardMin/60)}h${String(retardMin%60).padStart(2,'0')}min</div>`;
+  }
+  tt.innerHTML = `
+    <div class="tt-title">${t.of_id} — OP${String(t.op).padStart(2,'0')} ${t.nom_op}</div>
+    <div class="tt-row"><span class="tt-key">Machine</span><span class="tt-val">${t.machine}</span></div>
+    <div class="tt-row"><span class="tt-key">Début</span><span class="tt-val">${fmt(debut)}</span></div>
+    <div class="tt-row"><span class="tt-key">Fin</span><span class="tt-val">${fmt(fin)}</span></div>
+    <div class="tt-row"><span class="tt-key">Production</span><span class="tt-val">${t.duree_min}min</span></div>
+    ${t.setup_min > 0 ? `<div class="tt-row"><span class="tt-key">Setup</span><span class="tt-val">${t.setup_min}min</span></div>` : ''}
+    ${dl ? `<div class="tt-row"><span class="tt-key">Deadline</span><span class="tt-val">${fmt(dl)}</span></div>` : ''}
+    ${retardStr}
+  `;
+  tt.style.display = 'block';
+  moveTooltip(e);
+}
+
+function moveTooltip(e) {
+  const tt = document.getElementById('tooltip');
+  const x = e.clientX + 14;
+  const y = e.clientY - 10;
+  const maxX = window.innerWidth  - tt.offsetWidth  - 8;
+  const maxY = window.innerHeight - tt.offsetHeight - 8;
+  tt.style.left = Math.min(x, maxX) + 'px';
+  tt.style.top  = Math.min(y, maxY) + 'px';
+}
+
+function hideTooltip() {
+  document.getElementById('tooltip').style.display = 'none';
+}
+
+// ── Zoom ─────────────────────────────────────────────────────
+function zoom(factor) {
+  pxPerMin = Math.max(0.05, Math.min(20, pxPerMin * factor));
+  render();
+}
+
+function resetZoom() {
+  // Adapter à la largeur de la fenêtre
+  const colW = document.getElementById('chart-col').clientWidth;
+  pxPerMin = colW / dureeTotMin;
+  render();
+}
+
+function toggleVue() {
+  // Placeholder — pourrait basculer par OF
+}
+
+// ── Resize ────────────────────────────────────────────────────
+window.addEventListener('resize', () => render());
+
+// ── Scroll sync label / chart ─────────────────────────────────
+document.addEventListener('DOMContentLoaded', () => {
+  const chart = document.getElementById('chart-col');
+  const labels = document.getElementById('label-col');
+  chart.addEventListener('scroll', () => {
+    labels.scrollTop = chart.scrollTop;
+  });
+  resetZoom();
+});
+</script>
+</body>
+</html>

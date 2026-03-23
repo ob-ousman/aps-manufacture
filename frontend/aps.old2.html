@@ -1,0 +1,2656 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>APS — Planification de Production</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg:      #f0f2f7;
+    --surface: #ffffff;
+    --border:  #dde3ef;
+    --text:    #1c2533;
+    --dim:     #6b7a99;
+    --primary: #0052cc;
+    --primary-lt: #e8f0fe;
+    --success: #16a34a;
+    --success-bg: #f0fdf4;
+    --warning: #d97706;
+    --warning-bg: #fffbeb;
+    --danger:  #dc2626;
+    --danger-bg: #fef2f2;
+    --sidebar: #1a2744;
+    --sidebar-text: #c8d3f0;
+    --shadow: 0 1px 4px rgba(0,0,0,.08), 0 4px 16px rgba(0,0,0,.06);
+    --radius: 8px;
+  }
+
+  body {
+    font-family: 'IBM Plex Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    display: flex;
+    height: 100vh;
+    overflow: hidden;
+  }
+
+  /* ── Sidebar ─────────────────────────────── */
+  #sidebar {
+    width: 220px;
+    background: var(--sidebar);
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+  }
+  #sidebar .logo {
+    padding: 24px 20px 20px;
+    font-size: 18px;
+    font-weight: 600;
+    color: #fff;
+    letter-spacing: .5px;
+    border-bottom: 1px solid rgba(255,255,255,.08);
+  }
+  #sidebar .logo span { color: #5b9cf6; }
+  #sidebar nav { padding: 12px 10px; flex: 1; }
+  #sidebar nav a {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 12px;
+    border-radius: 6px;
+    color: var(--sidebar-text);
+    text-decoration: none;
+    font-size: 13px;
+    font-weight: 500;
+    margin-bottom: 2px;
+    cursor: pointer;
+    transition: background .15s, color .15s;
+  }
+  #sidebar nav a:hover { background: rgba(255,255,255,.07); color: #fff; }
+  #sidebar nav a.active { background: var(--primary); color: #fff; }
+  #sidebar nav a .icon { font-size: 16px; width: 20px; text-align: center; }
+  #sidebar .ws-status {
+    padding: 12px 20px;
+    font-size: 11px;
+    color: var(--sidebar-text);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    border-top: 1px solid rgba(255,255,255,.08);
+  }
+  #sidebar .ws-dot {
+    width: 7px; height: 7px; border-radius: 50%; background: #4ade80;
+    flex-shrink: 0;
+  }
+  #sidebar .ws-dot.off { background: #f87171; }
+
+  /* ── Main ─────────────────────────────────── */
+  #main {
+    flex: 1;
+    overflow-y: auto;
+    padding: 28px;
+  }
+
+  /* ── Pages ────────────────────────────────── */
+  .page { display: none; }
+  .page.active { display: block; }
+  .page-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 22px;
+  }
+  .page-header h1 { font-size: 22px; font-weight: 600; }
+  .page-sub { color: var(--dim); font-size: 13px; margin-top: 3px; }
+  .header-actions { display: flex; align-items: center; gap: 10px; }
+
+  /* ── Cards ────────────────────────────────── */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    margin-bottom: 16px;
+  }
+
+  /* ── KPIs ─────────────────────────────────── */
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+    gap: 14px;
+    margin-bottom: 16px;
+  }
+  .kpi {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 18px 20px;
+    box-shadow: var(--shadow);
+  }
+  .kpi-label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .6px; color: var(--dim); margin-bottom: 8px; }
+  .kpi-value { font-size: 28px; font-weight: 600; font-family: 'IBM Plex Mono', monospace; }
+  .kpi-sub { font-size: 12px; color: var(--dim); margin-top: 4px; }
+  .kpi.danger .kpi-value { color: var(--danger); }
+  .kpi.success .kpi-value { color: var(--success); }
+  .kpi.warning .kpi-value { color: var(--warning); }
+
+  /* ── Buttons ──────────────────────────────── */
+  button, .btn {
+    font-family: 'IBM Plex Sans', sans-serif;
+    font-size: 13px;
+    font-weight: 500;
+    padding: 8px 14px;
+    border-radius: 6px;
+    border: none;
+    cursor: pointer;
+    transition: all .15s;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .btn-primary { background: var(--primary); color: #fff; }
+  .btn-primary:hover { background: #003fa3; }
+  .btn-primary:disabled { opacity: .6; cursor: not-allowed; }
+  .btn-outline { background: transparent; border: 1px solid var(--border); color: var(--text); }
+  .btn-outline:hover { border-color: var(--primary); color: var(--primary); }
+  .btn-ghost { background: transparent; color: var(--dim); }
+  .btn-ghost:hover { background: var(--bg); color: var(--text); }
+  .btn-danger { background: var(--danger); color: #fff; }
+  .btn-sm { padding: 5px 10px; font-size: 12px; }
+
+  /* ── Tables ───────────────────────────────── */
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; }
+  th {
+    text-align: left;
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: .5px;
+    color: var(--dim);
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--border);
+    background: #f8f9fc;
+    white-space: nowrap;
+  }
+  td {
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--border);
+    font-size: 13px;
+    vertical-align: middle;
+  }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: #f8f9fc; }
+  .mono { font-family: 'IBM Plex Mono', monospace; font-size: 12px; }
+
+  /* ── Badges ───────────────────────────────── */
+  .badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 10px;
+    font-size: 11px;
+    font-weight: 600;
+  }
+  .badge-success { background: var(--success-bg); color: var(--success); }
+  .badge-danger  { background: var(--danger-bg);  color: var(--danger); }
+  .badge-warning { background: var(--warning-bg); color: var(--warning); }
+  .badge-neutral { background: #f1f3f8; color: var(--dim); }
+  .badge-primary { background: var(--primary-lt); color: var(--primary); }
+
+  /* ── Forms ────────────────────────────────── */
+  .form-group { margin-bottom: 14px; }
+  .form-group label { display: block; font-size: 12px; font-weight: 600; color: var(--dim); margin-bottom: 5px; text-transform: uppercase; letter-spacing: .4px; }
+  .form-group input, .form-group select, .form-group textarea {
+    width: 100%;
+    padding: 8px 12px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font-family: 'IBM Plex Sans', sans-serif;
+    font-size: 13px;
+    color: var(--text);
+    background: var(--surface);
+    outline: none;
+    transition: border-color .15s;
+  }
+  .form-group input:focus, .form-group select:focus, .form-group textarea:focus {
+    border-color: var(--primary);
+  }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+  /* ── Modal ────────────────────────────────── */
+  .modal-backdrop {
+    display: none;
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,.4);
+    z-index: 1000;
+    align-items: center;
+    justify-content: center;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal {
+    background: var(--surface);
+    border-radius: 12px;
+    box-shadow: 0 20px 60px rgba(0,0,0,.2);
+    width: 480px;
+    max-width: 95vw;
+    max-height: 90vh;
+    overflow-y: auto;
+  }
+  .modal-header {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 18px 20px 14px;
+    border-bottom: 1px solid var(--border);
+  }
+  .modal-header h2 { font-size: 16px; font-weight: 600; }
+  .modal-body { padding: 20px; }
+  .modal-footer {
+    display: flex; justify-content: flex-end; gap: 10px;
+    padding: 14px 20px;
+    border-top: 1px solid var(--border);
+  }
+
+  /* ── Gantt ────────────────────────────────── */
+  #gantt-wrap { overflow: auto; max-height: 60vh; position: relative; }
+  #gantt-canvas { display: block; cursor: crosshair; }
+  #gantt-tooltip {
+    display: none;
+    position: absolute;
+    background: rgba(20,30,50,.95); color: #fff;
+    border-radius: 8px; padding: 10px 14px; font-size: 12px;
+    box-shadow: 0 4px 20px rgba(0,0,0,.3);
+    min-width: 200px; pointer-events: none; z-index: 100;
+  }
+  #gantt-tooltip .tt-title { font-weight: 600; margin-bottom: 6px; }
+  #gantt-tooltip .tt-row { display: flex; justify-content: space-between; gap: 16px; line-height: 1.9; color: rgba(255,255,255,.7); }
+  #gantt-tooltip .tt-row strong { color: #fff; }
+  .gantt-controls {
+    display: flex; align-items: center; gap: 14px;
+    padding: 10px 14px; flex-wrap: wrap;
+  }
+  .zoom-btns { display: flex; align-items: center; gap: 6px; }
+  .machine-filters { display: flex; flex-wrap: wrap; gap: 6px; }
+  .m-tag {
+    padding: 3px 10px; border-radius: 12px; font-size: 11px; font-weight: 500;
+    cursor: pointer; border: 1px solid var(--border); background: var(--bg);
+    color: var(--dim); transition: all .15s;
+  }
+  .m-tag.on { background: var(--primary-lt); color: var(--primary); border-color: var(--primary); }
+  .of-legend { padding: 8px 14px; display: flex; flex-wrap: wrap; gap: 8px; }
+  .leg-item {
+    display: flex; align-items: center; gap: 6px;
+    padding: 3px 10px; border-radius: 12px; font-size: 11px;
+    cursor: pointer; border: 1px solid var(--border);
+    background: var(--surface); color: var(--text); transition: opacity .15s;
+  }
+  .leg-item.off { opacity: .35; }
+  .leg-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+
+  /* ── Util bars ────────────────────────────── */
+  .util-bar { display: flex; align-items: center; gap: 8px; min-width: 120px; }
+  .util-track { flex: 1; height: 6px; background: #e5e7eb; border-radius: 3px; overflow: hidden; }
+  .util-fill { height: 100%; border-radius: 3px; background: var(--success); transition: width .3s; }
+  .util-fill.warn { background: var(--warning); }
+  .util-fill.hot  { background: var(--danger); }
+
+  /* ── Chat ARIA ────────────────────────────── */
+  #chat-page { height: calc(100vh - 56px); display: none; flex-direction: column; }
+  #chat-page.active { display: flex; }
+  #chat-messages {
+    flex: 1; overflow-y: auto; padding: 20px;
+    display: flex; flex-direction: column; gap: 14px;
+  }
+  .msg { display: flex; gap: 10px; }
+  .msg.user { flex-direction: row-reverse; }
+  .msg-avatar {
+    width: 32px; height: 32px; border-radius: 50%;
+    background: var(--primary-lt); color: var(--primary);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px; flex-shrink: 0; font-weight: 600;
+  }
+  .msg-bubble {
+    max-width: 72%; padding: 10px 14px;
+    border-radius: 10px; font-size: 13px; line-height: 1.6;
+    background: var(--bg); border: 1px solid var(--border);
+  }
+  .msg.user .msg-bubble { background: var(--primary); color: #fff; border-color: transparent; }
+  .thinking { display: flex; gap: 4px; padding: 4px 0; }
+  .thinking span {
+    width: 6px; height: 6px; border-radius: 50%; background: var(--dim);
+    animation: bounce .8s infinite;
+  }
+  .thinking span:nth-child(2) { animation-delay: .15s; }
+  .thinking span:nth-child(3) { animation-delay: .3s; }
+  @keyframes bounce { 0%,80%,100% { transform: scale(0); } 40% { transform: scale(1); } }
+  #chat-input-area {
+    padding: 14px 20px;
+    border-top: 1px solid var(--border);
+    background: var(--surface);
+    display: flex; gap: 8px; align-items: flex-end;
+  }
+  #chat-input {
+    flex: 1; padding: 10px 12px;
+    border: 1px solid var(--border); border-radius: 8px;
+    font-family: 'IBM Plex Sans', sans-serif; font-size: 13px;
+    resize: none; outline: none; transition: border-color .15s;
+  }
+  #chat-input:focus { border-color: var(--primary); }
+
+  /* ── Toast ────────────────────────────────── */
+  #toasts { position: fixed; bottom: 20px; right: 20px; z-index: 9999; display: flex; flex-direction: column; gap: 8px; }
+  .toast {
+    padding: 10px 16px; border-radius: 8px; font-size: 13px; font-weight: 500;
+    box-shadow: 0 4px 16px rgba(0,0,0,.15);
+    animation: slideIn .2s ease;
+    max-width: 320px;
+  }
+  .toast.info    { background: var(--primary); color: #fff; }
+  .toast.success { background: var(--success); color: #fff; }
+  .toast.warning { background: var(--warning); color: #fff; }
+  .toast.error   { background: var(--danger);  color: #fff; }
+  @keyframes slideIn { from { transform: translateX(40px); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+
+  /* ── Spinner ──────────────────────────────── */
+  .spinner {
+    width: 14px; height: 14px; border-radius: 50%;
+    border: 2px solid rgba(255,255,255,.3); border-top-color: #fff;
+    animation: spin .7s linear infinite; display: inline-block;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ── Empty / loader ───────────────────────── */
+  .empty { text-align: center; padding: 40px; color: var(--dim); font-size: 14px; }
+  .loading { text-align: center; padding: 32px; color: var(--dim); }
+
+  /* ── Tabs ─────────────────────────────────── */
+  .tabs { display: flex; gap: 2px; border-bottom: 2px solid var(--border); margin-bottom: 16px; }
+  .tab-btn {
+    padding: 9px 16px; background: transparent; border: none;
+    font-size: 13px; font-weight: 500; color: var(--dim); cursor: pointer;
+    border-bottom: 2px solid transparent; margin-bottom: -2px; transition: all .15s;
+  }
+  .tab-btn.active { color: var(--primary); border-bottom-color: var(--primary); }
+  .tab-btn:hover:not(.active) { color: var(--text); }
+
+  .gantt-opt {
+    display: flex; align-items: center; gap: 5px; font-size: 12px;
+    color: var(--dim); cursor: pointer; user-select: none;
+  }
+  .gantt-opt input { cursor: pointer; }
+  .gantt-opt:hover { color: var(--text); }
+  .dispo-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #ef4444; }
+  .dispo-dot.on { background: #22c55e; }
+
+  select.filter { padding: 6px 10px; border: 1px solid var(--border); border-radius: 6px; font-size: 13px; background: var(--surface); color: var(--text); outline: none; }
+
+  .suggestions { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 0; }
+  .sug-pill {
+    padding: 5px 12px; border: 1px solid var(--border); border-radius: 14px;
+    font-size: 12px; cursor: pointer; background: var(--surface); color: var(--text);
+    transition: all .15s; font-family: 'IBM Plex Sans', sans-serif;
+  }
+  .sug-pill:hover { border-color: var(--primary); color: var(--primary); background: var(--primary-lt); }
+</style>
+</head>
+<body>
+
+<!-- ═══════════════ SIDEBAR ═══════════════ -->
+<div id="sidebar">
+  <div class="logo">APS <span>◈</span></div>
+  <nav>
+    <a class="active" onclick="showPage('dashboard')"><span class="icon">◉</span> Dashboard</a>
+    <a onclick="showPage('gantt')">   <span class="icon">▤</span> Planning / Gantt</a>
+    <a onclick="showPage('of')">      <span class="icon">☰</span> Ordres de fabrication</a>
+    <a onclick="showPage('machines')"><span class="icon">⚙</span> Machines</a>
+    <a onclick="showPage('aleas')">   <span class="icon">⚡</span> Aléas</a>
+    <a onclick="showPage('aria')">    <span class="icon">◎</span> Agent ARIA</a>
+    <a onclick="showPage('params')">  <span class="icon">⚙</span> Paramétrage</a>
+  </nav>
+  <div class="ws-status">
+    <div class="ws-dot off" id="ws-dot"></div>
+    <span id="ws-label">Déconnecté</span>
+  </div>
+</div>
+
+<!-- ═══════════════ MAIN ═══════════════ -->
+<div id="main">
+
+  <!-- ── DASHBOARD ── -->
+  <div class="page active" id="page-dashboard">
+    <div class="page-header">
+      <div><h1>Dashboard</h1><p class="page-sub">Vue d'ensemble du planning</p></div>
+      <div class="header-actions">
+        <button class="btn btn-outline" onclick="loadDashboard()">↻ Actualiser</button>
+      </div>
+    </div>
+    <div class="kpi-grid" id="kpi-grid">
+      <div class="loading">Chargement…</div>
+    </div>
+    <div id="util-section"></div>
+  </div>
+
+  <!-- ── GANTT ── -->
+  <div class="page" id="page-gantt">
+    <div class="page-header">
+      <div><h1>Planning — Gantt</h1><p class="page-sub" id="gantt-sub">—</p></div>
+      <div class="header-actions">
+        <select id="solver-sel" class="filter">
+          <option value="heuristique">Heuristique (rapide)</option>
+          <option value="cpsat">CP-SAT (optimal)</option>
+        </select>
+        <input type="number" id="horizon-input" value="72" min="8" max="720" step="8" style="width:90px;padding:6px 10px;border:1px solid var(--border);border-radius:6px;font-size:13px" title="Horizon (h)">
+        <button class="btn btn-primary" id="btn-lancer" onclick="lancerPlanning()">▶ Lancer le planning</button>
+        <button class="btn btn-outline" onclick="loadGantt()">↻</button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="gantt-controls">
+        <!-- Zoom -->
+        <div class="zoom-btns">
+          <button class="btn btn-ghost btn-sm" onclick="changeZoom(-0.3)" title="Dézoomer">−</button>
+          <span id="zoom-label" style="font-family:monospace;font-size:12px;min-width:42px;text-align:center">100%</span>
+          <button class="btn btn-ghost btn-sm" onclick="changeZoom(0.3)" title="Zoomer">+</button>
+          <button class="btn btn-ghost btn-sm" onclick="ganttZoomReset()" title="Zoom 100%">↺</button>
+        </div>
+        <div style="width:1px;background:var(--border);height:22px;flex-shrink:0"></div>
+        <!-- Options affichage -->
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+          <label class="gantt-opt" title="Afficher les heures sur l'axe (actif à fort zoom)">
+            <input type="checkbox" id="opt-heures" checked onchange="drawGantt()"> Heures
+          </label>
+          <label class="gantt-opt" title="Séparateurs de jours (trait épais)">
+            <input type="checkbox" id="opt-jours" checked onchange="drawGantt()"> Jours
+          </label>
+          <label class="gantt-opt" title="Séparateurs de quarts 6h/14h/22h (trait fin)">
+            <input type="checkbox" id="opt-quarts" checked onchange="drawGantt()"> Quarts
+          </label>
+          <label class="gantt-opt" title="Afficher le nom de l'opération dans la barre">
+            <input type="checkbox" id="opt-label-op" onchange="drawGantt()"> Nom opération
+          </label>
+          <label class="gantt-opt" title="Afficher les durées dans les barres">
+            <input type="checkbox" id="opt-durees" onchange="drawGantt()"> Durées
+          </label>
+        </div>
+        <div style="width:1px;background:var(--border);height:22px;flex-shrink:0"></div>
+        <!-- Export -->
+        <div style="display:flex;align-items:center;gap:6px">
+          <button class="btn btn-outline btn-sm" onclick="exportGanttPNG()" title="Exporter le Gantt en image PNG">⬇ PNG</button>
+          <button class="btn btn-outline btn-sm" onclick="exportGanttCSV()" title="Exporter les données en CSV">⬇ CSV</button>
+          <button class="btn btn-outline btn-sm" onclick="exportGanttJSON()" title="Exporter les données brutes JSON">⬇ JSON</button>
+        </div>
+        <div style="flex:1"></div>
+        <div class="machine-filters" id="machine-filters"></div>
+      </div>
+    </div>
+    <div class="card of-legend" id="of-legend"></div>
+    <div class="card" id="gantt-wrap">
+      <canvas id="gantt-canvas"
+        onmousemove="ganttHover(event)"
+        onmouseleave="document.getElementById('gantt-tooltip').style.display='none'">
+      </canvas>
+      <div id="gantt-tooltip">
+        <div class="tt-title" id="tt-title"></div>
+        <div class="tt-row"><span>Machine</span><strong id="tt-machine"></strong></div>
+        <div class="tt-row"><span>Début</span><strong id="tt-debut"></strong></div>
+        <div class="tt-row"><span>Fin</span><strong id="tt-fin"></strong></div>
+        <div class="tt-row"><span>Durée</span><strong id="tt-duree"></strong></div>
+        <div class="tt-row" id="tt-setup-row"><span>Setup</span><strong id="tt-setup"></strong></div>
+        <div id="tt-retard" style="display:none;margin-top:6px;color:#fca5a5;font-weight:600">⚠ En retard</div>
+      </div>
+    </div>
+    <div id="non-plan-section"></div>
+  </div>
+
+  <!-- ── OF ── -->
+  <div class="page" id="page-of">
+    <div class="page-header">
+      <div><h1>Ordres de fabrication</h1><p class="page-sub" id="of-sub">—</p></div>
+      <div class="header-actions">
+        <select id="of-filter-urgence" class="filter" onchange="loadOf()">
+          <option value="">Toutes urgences</option>
+          <option value="CRITIQUE">CRITIQUE</option>
+          <option value="URGENT">URGENT</option>
+          <option value="ELEVE">ÉLEVÉ</option>
+          <option value="NORMAL">NORMAL</option>
+        </select>
+        <select id="of-filter-retard" class="filter" onchange="loadOf()">
+          <option value="">Tous</option>
+          <option value="true">En retard</option>
+        </select>
+        <button class="btn btn-primary" onclick="openOfModal()">+ Nouvel OF</button>
+        <button class="btn btn-outline" onclick="loadOf()">↻</button>
+      </div>
+    </div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr>
+          <th>ID</th><th>Produit</th><th>Gamme</th><th>Quantité</th>
+          <th>Urgence</th><th>Lancement</th><th>Deadline</th>
+          <th>Statut</th><th>Retard</th><th>Actions</th>
+        </tr></thead>
+        <tbody id="of-tbody"><tr><td colspan="10" class="loading">Chargement…</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ── MACHINES ── -->
+  <div class="page" id="page-machines">
+    <div class="page-header">
+      <div><h1>Machines</h1><p class="page-sub" id="machines-sub">—</p></div>
+      <button class="btn btn-outline" onclick="loadMachines()">↻ Actualiser</button>
+    </div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr>
+          <th>ID</th><th>Nom</th><th>Type</th><th>Vitesse (u/h)</th>
+          <th>Statut</th><th>Dispo</th><th>Quarts</th><th>Setup (min)</th>
+          <th>Utilisation</th><th>Actions</th>
+        </tr></thead>
+        <tbody id="machines-tbody"><tr><td colspan="10" class="loading">Chargement…</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ── ALÉAS ── -->
+  <div class="page" id="page-aleas">
+    <div class="page-header">
+      <div><h1>Aléas de production</h1><p class="page-sub">Pannes et maintenances</p></div>
+    </div>
+    <div class="tabs">
+      <button class="tab-btn active" onclick="showAleaTab('liste', this)">Liste (<span id="aleas-count">0</span>)</button>
+      <button class="tab-btn" onclick="showAleaTab('panne', this)">🔴 Déclarer panne</button>
+      <button class="tab-btn" onclick="showAleaTab('maintenance', this)">🔧 Planifier maintenance</button>
+    </div>
+    <div id="alea-tab-liste">
+      <div class="card table-wrap">
+        <table>
+          <thead><tr>
+            <th>Machine</th><th>Type</th><th>Sévérité</th>
+            <th>Début</th><th>Fin estimée</th><th>Durée (min)</th>
+            <th>Description</th><th>Résolu</th><th>Actions</th>
+          </tr></thead>
+          <tbody id="aleas-tbody"><tr><td colspan="9" class="loading">Chargement…</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+    <div id="alea-tab-panne" style="display:none">
+      <div class="card" style="padding:24px;max-width:640px">
+        <h2 style="font-size:16px;font-weight:600;margin-bottom:18px">Déclarer une panne machine</h2>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Machine *</label>
+            <select id="panne-machine"></select>
+          </div>
+          <div class="form-group">
+            <label>Durée estimée (min) *</label>
+            <input type="number" id="panne-duree" value="120" min="5">
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Sévérité</label>
+            <select id="panne-severite">
+              <option>MINEURE</option><option>MODEREE</option>
+              <option selected>MAJEURE</option><option>CRITIQUE</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Description</label>
+            <input type="text" id="panne-desc" placeholder="Optionnel">
+          </div>
+        </div>
+        <button class="btn btn-danger" onclick="declarerPanne()">🔴 Déclarer la panne</button>
+      </div>
+    </div>
+    <div id="alea-tab-maintenance" style="display:none">
+      <div class="card" style="padding:24px;max-width:640px">
+        <h2 style="font-size:16px;font-weight:600;margin-bottom:18px">Planifier une maintenance</h2>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Machine *</label>
+            <select id="maint-machine"></select>
+          </div>
+          <div class="form-group">
+            <label>Durée (min) *</label>
+            <input type="number" id="maint-duree" value="60" min="15">
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Début *</label>
+            <input type="datetime-local" id="maint-debut">
+          </div>
+          <div class="form-group">
+            <label>Description</label>
+            <input type="text" id="maint-desc" placeholder="Optionnel">
+          </div>
+        </div>
+        <button class="btn btn-primary" onclick="planifierMaintenance()">🔧 Planifier</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── ARIA ── -->
+  <div class="page" id="page-aria" id="chat-page">
+    <div class="page-header" style="flex-shrink:0">
+      <div>
+        <h1>ARIA <span class="badge badge-primary">Agent IA</span></h1>
+        <p class="page-sub">Analyse et recommandations en langage naturel</p>
+      </div>
+      <button class="btn btn-ghost btn-sm" onclick="resetAria()">✕ Effacer</button>
+    </div>
+    <div class="suggestions">
+      <button class="sug-pill" onclick="ariaSend('Quel est le goulot d\'étranglement ?')">Goulot d'étranglement ?</button>
+      <button class="sug-pill" onclick="ariaSend('Quels OF sont en retard ?')">OF en retard ?</button>
+      <button class="sug-pill" onclick="ariaSend('Machines sous-utilisées ?')">Machines sous-utilisées ?</button>
+      <button class="sug-pill" onclick="ariaSend('Résume la situation actuelle')">Résumé situation</button>
+      <button class="sug-pill" onclick="ariaSend('Propose des améliorations du planning')">Améliorations ?</button>
+    </div>
+    <div class="card" style="flex:1;display:flex;flex-direction:column;overflow:hidden;min-height:400px">
+      <div id="chat-messages">
+        <div style="text-align:center;padding:40px;color:var(--dim)">
+          <div style="font-size:40px;margin-bottom:12px">◎</div>
+          <div style="font-size:16px;font-weight:600;color:var(--text);margin-bottom:6px">Bonjour, je suis ARIA</div>
+          <div style="font-size:13px">Posez-moi vos questions sur le planning de production.</div>
+        </div>
+      </div>
+      <div id="chat-input-area">
+        <textarea id="chat-input" rows="2"
+          placeholder="Posez une question… (Entrée pour envoyer)"
+          onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();ariaSend()}"></textarea>
+        <button class="btn btn-primary" id="btn-send" onclick="ariaSend()">→</button>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- ── PARAMÉTRAGE ── -->
+  <div class="page" id="page-params">
+    <div class="page-header">
+      <div><h1>Paramétrage</h1><p class="page-sub">Machines, gammes opératoires, types de quarts</p></div>
+    </div>
+    <div class="tabs" id="params-tabs">
+      <button class="tab-btn active" onclick="showParamTab('machines',this)">⚙ Machines</button>
+      <button class="tab-btn" onclick="showParamTab('gammes',this)">☰ Gammes</button>
+    </div>
+
+    <!-- MACHINES -->
+    <div id="param-tab-machines">
+      <div class="page-header" style="margin-bottom:12px">
+        <div></div>
+        <button class="btn btn-outline" onclick="openImportModal('machines')">⬆ Importer CSV</button>
+        <button class="btn btn-ghost btn-sm" onclick="downloadSampleCSV('machines')" title="Télécharger un exemple CSV">⬇ Modèle CSV</button>
+        <button class="btn btn-primary" onclick="openNewMachineModal()">+ Nouvelle machine</button>
+      </div>
+      <div class="card table-wrap">
+        <table>
+          <thead><tr>
+            <th>ID</th><th>Nom</th><th>Type</th><th>Vitesse (u/h)</th>
+            <th>Quarts</th><th>Arrêt inter-quart</th><th>Setup défaut (min)</th><th>Actions</th>
+          </tr></thead>
+          <tbody id="param-machines-tbody"><tr><td colspan="8" class="loading">Chargement…</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- GAMMES -->
+    <div id="param-tab-gammes" style="display:none">
+      <div class="page-header" style="margin-bottom:12px">
+        <div></div>
+        <button class="btn btn-outline" onclick="openImportModal('gammes')">⬆ Importer CSV</button>
+        <button class="btn btn-ghost btn-sm" onclick="downloadSampleCSV('gammes')" title="Télécharger un exemple CSV">⬇ Modèle CSV</button>
+        <button class="btn btn-primary" onclick="openNewGammeModal()">+ Nouvelle gamme</button>
+      </div>
+      <div id="gammes-list"></div>
+    </div>
+  </div>
+
+</div><!-- /main -->
+
+<!-- ═══════ MODAL OF ═══════ -->
+<div class="modal-backdrop" id="of-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <h2 id="of-modal-title">Nouvel OF</h2>
+      <button class="btn btn-ghost" onclick="closeOfModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="of-edit-id">
+      <div class="form-row">
+        <div class="form-group">
+          <label>ID OF *</label>
+          <input type="text" id="of-id" placeholder="OF-001">
+        </div>
+        <div class="form-group">
+          <label>Produit *</label>
+          <input type="text" id="of-produit" placeholder="Boîte pliante 200ml">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Gamme *</label>
+          <select id="of-gamme"></select>
+        </div>
+        <div class="form-group">
+          <label>Urgence</label>
+          <select id="of-urgence">
+            <option>NORMAL</option><option>ELEVE</option>
+            <option>URGENT</option><option>CRITIQUE</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Quantité *</label>
+          <input type="number" id="of-qte" value="10000" min="1">
+        </div>
+        <div class="form-group">
+          <label>Taille lot</label>
+          <input type="number" id="of-lot" value="5000" min="1">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Lancement au plus tôt</label>
+          <input type="datetime-local" id="of-lanc">
+        </div>
+        <div class="form-group">
+          <label>Deadline (fin souhaitée)</label>
+          <input type="datetime-local" id="of-fin">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Client</label>
+          <input type="text" id="of-client">
+        </div>
+        <div class="form-group">
+          <label>Référence</label>
+          <input type="text" id="of-ref">
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Notes</label>
+        <textarea id="of-notes" rows="2"></textarea>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeOfModal()">Annuler</button>
+      <button class="btn btn-primary" onclick="saveOf()">Enregistrer</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════ MODAL MACHINE ═══════ -->
+<div class="modal-backdrop" id="machine-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <h2 id="machine-modal-title">Modifier la machine</h2>
+      <button class="btn btn-ghost" onclick="document.getElementById('machine-modal').classList.remove('open')">✕</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="m-edit-id">
+      <div class="form-group">
+        <label>Vitesse de production (u/h)</label>
+        <input type="number" id="m-vitesse" min="1">
+      </div>
+      <div class="form-group">
+        <label>Quarts autorisés (séparés par virgule)</label>
+        <input type="text" id="m-quarts" placeholder="MATIN,APREM,NUIT">
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="document.getElementById('machine-modal').classList.remove('open')">Annuler</button>
+      <button class="btn btn-primary" onclick="saveMachine()">Enregistrer</button>
+    </div>
+  </div>
+</div>
+
+
+<!-- ═══════ MODAL MACHINE (CRÉATION) ═══════ -->
+<div class="modal-backdrop" id="new-machine-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <h2 id="new-machine-title">Nouvelle machine</h2>
+      <button class="btn btn-ghost" onclick="document.getElementById('new-machine-modal').classList.remove('open')">✕</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="nm-edit-id">
+      <div class="form-row">
+        <div class="form-group">
+          <label>ID unique *</label>
+          <input type="text" id="nm-id" placeholder="HELIO-C">
+        </div>
+        <div class="form-group">
+          <label>Nom *</label>
+          <input type="text" id="nm-nom" placeholder="Hélio AZJ-81050 C">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Type machine</label>
+          <select id="nm-type">
+            <option value="impression_helio">Impression hélio</option>
+            <option value="impression_offset">Impression offset</option>
+            <option value="refente">Refente</option>
+            <option value="debobinage">Débobinage</option>
+            <option value="gaufrage">Gaufrage</option>
+            <option value="decoupe_emporte_piece">Découpe emporte-pièce</option>
+            <option value="extrusion">Extrusion</option>
+            <option value="coupe">Coupe</option>
+            <option value="operations_manuelles">Opérations manuelles</option>
+            <option value="autre">Autre</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Vitesse de production (u/h) *</label>
+          <input type="number" id="nm-vitesse" value="50000" min="1">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Quarts autorisés (virgule)</label>
+          <input type="text" id="nm-quarts" value="MATIN,APREM,NUIT" placeholder="MATIN,APREM,NUIT">
+        </div>
+        <div class="form-group">
+          <label>Setup par défaut (min)</label>
+          <input type="number" id="nm-setup" value="30" min="0">
+        </div>
+      </div>
+      <div class="form-group">
+        <label style="display:flex;align-items:center;gap:8px;cursor:pointer">
+          <input type="checkbox" id="nm-arret"> Arrêt inter-quart (machine s'arrête entre les quarts)
+        </label>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="document.getElementById('new-machine-modal').classList.remove('open')">Annuler</button>
+      <button class="btn btn-primary" onclick="saveNewMachine()">Enregistrer</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════ MODAL GAMME ═══════ -->
+<div class="modal-backdrop" id="gamme-modal">
+  <div class="modal" style="width:640px;max-width:98vw">
+    <div class="modal-header">
+      <h2 id="gamme-modal-title">Nouvelle gamme</h2>
+      <button class="btn btn-ghost" onclick="closeGammeModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="gm-edit-id">
+      <div class="form-row">
+        <div class="form-group">
+          <label>ID gamme *</label>
+          <input type="text" id="gm-id" placeholder="GAMME-BOITE-1">
+        </div>
+        <div class="form-group">
+          <label>Nom produit *</label>
+          <input type="text" id="gm-produit" placeholder="Boîte pliante 200ml">
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Version</label>
+        <input type="text" id="gm-version" value="1.0">
+      </div>
+
+      <div style="border-top:1px solid var(--border);margin:16px 0 14px;padding-top:14px">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+          <div style="font-size:13px;font-weight:600">Opérations</div>
+          <button class="btn btn-outline btn-sm" onclick="addOperation()">+ Ajouter opération</button>
+        </div>
+        <div id="ops-list"></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeGammeModal()">Annuler</button>
+      <button class="btn btn-primary" onclick="saveGamme()">Enregistrer</button>
+    </div>
+  </div>
+</div>
+
+
+<!-- ═══════ MODAL IMPORT CSV ═══════ -->
+<div class="modal-backdrop" id="import-modal">
+  <div class="modal" style="width:700px;max-width:98vw">
+    <div class="modal-header">
+      <h2 id="import-modal-title">Import CSV — Machines</h2>
+      <button class="btn btn-ghost" onclick="closeImportModal()">✕</button>
+    </div>
+    <div class="modal-body" style="padding:20px">
+
+      <!-- Format attendu -->
+      <div id="import-format-info" style="background:#f8f9fc;border:1px solid var(--border);border-radius:8px;padding:14px;margin-bottom:16px;font-size:12px">
+        <div style="font-weight:600;margin-bottom:8px;font-size:13px">📋 Format CSV attendu</div>
+        <div id="import-format-detail"></div>
+      </div>
+
+      <!-- Zone de drop -->
+      <div id="drop-zone"
+        style="border:2px dashed var(--border);border-radius:10px;padding:36px;text-align:center;cursor:pointer;transition:all .2s;margin-bottom:14px"
+        onclick="document.getElementById('csv-file-input').click()"
+        ondragover="event.preventDefault();this.style.borderColor='var(--primary)';this.style.background='var(--primary-lt)'"
+        ondragleave="this.style.borderColor='var(--border)';this.style.background=''"
+        ondrop="handleDrop(event)">
+        <div style="font-size:32px;margin-bottom:10px">📂</div>
+        <div style="font-weight:600;margin-bottom:4px">Glissez votre fichier CSV ici</div>
+        <div style="color:var(--dim);font-size:13px">ou cliquez pour sélectionner</div>
+        <input type="file" id="csv-file-input" accept=".csv,.txt" style="display:none" onchange="handleFileSelect(event)">
+      </div>
+
+      <!-- Séparateur -->
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px">
+        <div style="font-size:12px;color:var(--dim)">Séparateur :</div>
+        <label style="display:flex;align-items:center;gap:4px;font-size:12px;cursor:pointer">
+          <input type="radio" name="sep" value="," checked onchange="reparseCSV()"> Virgule (,)
+        </label>
+        <label style="display:flex;align-items:center;gap:4px;font-size:12px;cursor:pointer">
+          <input type="radio" name="sep" value=";" onchange="reparseCSV()"> Point-virgule (;)
+        </label>
+        <label style="display:flex;align-items:center;gap:4px;font-size:12px;cursor:pointer">
+          <input type="radio" name="sep" value="\t" onchange="reparseCSV()"> Tabulation
+        </label>
+      </div>
+
+      <!-- Prévisualisation -->
+      <div id="import-preview" style="display:none">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+          <div style="font-size:13px;font-weight:600">Aperçu — <span id="preview-count">0</span> ligne(s) valides, <span id="preview-errors" style="color:var(--danger)">0 erreur(s)</span></div>
+          <button class="btn btn-ghost btn-sm" onclick="clearImport()">✕ Effacer</button>
+        </div>
+        <div style="overflow-x:auto;max-height:260px;overflow-y:auto;border:1px solid var(--border);border-radius:8px">
+          <table id="preview-table" style="font-size:12px;width:100%">
+            <thead id="preview-thead"></thead>
+            <tbody id="preview-tbody"></tbody>
+          </table>
+        </div>
+        <div id="import-error-list" style="margin-top:10px"></div>
+      </div>
+
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeImportModal()">Annuler</button>
+      <button class="btn btn-primary" id="btn-do-import" onclick="doImport()" disabled>
+        ⬆ Importer (<span id="import-valid-count">0</span> lignes)
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════ TOASTS ═══════ -->
+<div id="toasts"></div>
+
+<script>
+// ═══════════════════════════════════════════════════════════
+//  CONFIG
+// ═══════════════════════════════════════════════════════════
+const API = 'http://localhost:8000';
+const WS_URL = 'ws://localhost:8000/ws';
+
+// ═══════════════════════════════════════════════════════════
+//  TOAST
+// ═══════════════════════════════════════════════════════════
+function toast(msg, type = 'info') {
+  const el = document.createElement('div');
+  el.className = `toast ${type}`;
+  el.textContent = msg;
+  document.getElementById('toasts').appendChild(el);
+  setTimeout(() => el.remove(), 3500);
+}
+
+// ═══════════════════════════════════════════════════════════
+//  NAVIGATION
+// ═══════════════════════════════════════════════════════════
+function showPage(id) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('#sidebar nav a').forEach(a => a.classList.remove('active'));
+  document.getElementById('page-' + id).classList.add('active');
+  const links = document.querySelectorAll('#sidebar nav a');
+  const idx = ['dashboard','gantt','of','machines','aleas','aria','params'].indexOf(id);
+  if (idx >= 0) links[idx].classList.add('active');
+  const loaders = { dashboard: loadDashboard, gantt: loadGantt, of: loadOf, machines: loadMachines, aleas: loadAleas, params: loadParams };
+  if (loaders[id]) loaders[id]();
+}
+
+// ═══════════════════════════════════════════════════════════
+//  API HELPER
+// ═══════════════════════════════════════════════════════════
+async function api(path, opts = {}) {
+  const resp = await fetch(API + path, {
+    headers: { 'Content-Type': 'application/json' },
+    ...opts,
+  });
+  if (!resp.ok) {
+    const err = await resp.json().catch(() => ({}));
+    throw new Error(err.detail || `HTTP ${resp.status}`);
+  }
+  return resp.json();
+}
+
+function fmtDate(iso) {
+  if (!iso) return '—';
+  const d = new Date(iso);
+  return `${String(d.getDate()).padStart(2,'0')}/${String(d.getMonth()+1).padStart(2,'0')} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
+}
+
+function urgenceBadge(u) {
+  const map = { CRITIQUE: 'badge-danger', URGENT: 'badge-warning', ELEVE: 'badge-primary', NORMAL: 'badge-neutral' };
+  return `<span class="badge ${map[u]||'badge-neutral'}">${u}</span>`;
+}
+function statutBadge(s) {
+  const map = { disponible: 'badge-success', en_panne: 'badge-danger', maintenance: 'badge-warning' };
+  return `<span class="badge ${map[s]||'badge-neutral'}">${s}</span>`;
+}
+function severiteBadge(s) {
+  const map = { CRITIQUE: 'badge-danger', MAJEURE: 'badge-warning', MODEREE: 'badge-primary', MINEURE: 'badge-neutral' };
+  return `<span class="badge ${map[s]||'badge-neutral'}">${s}</span>`;
+}
+
+// ═══════════════════════════════════════════════════════════
+//  WEBSOCKET
+// ═══════════════════════════════════════════════════════════
+let ws = null;
+function connectWS() {
+  try {
+    ws = new WebSocket(WS_URL);
+    ws.onopen = () => {
+      document.getElementById('ws-dot').classList.remove('off');
+      document.getElementById('ws-label').textContent = 'Connecté';
+    };
+    ws.onclose = () => {
+      document.getElementById('ws-dot').classList.add('off');
+      document.getElementById('ws-label').textContent = 'Déconnecté';
+      setTimeout(connectWS, 3000);
+    };
+    ws.onmessage = (e) => {
+      const msg = JSON.parse(e.data);
+      handleWsEvent(msg.event, msg.data);
+    };
+  } catch(_) {}
+}
+function handleWsEvent(event, data) {
+  if (event === 'planning_done') {
+    toast(`Planning terminé — makespan ${data.makespan_h?.toFixed(1)}h`, 'success');
+    document.getElementById('btn-lancer').disabled = false;
+    document.getElementById('btn-lancer').innerHTML = '▶ Lancer le planning';
+    const page = document.getElementById('page-gantt');
+    if (page.classList.contains('active')) setTimeout(loadGantt, 600);
+    if (document.getElementById('page-dashboard').classList.contains('active')) setTimeout(loadDashboard, 600);
+  }
+  if (event === 'planning_error') {
+    toast('Erreur planning : ' + data.error, 'error');
+    document.getElementById('btn-lancer').disabled = false;
+    document.getElementById('btn-lancer').innerHTML = '▶ Lancer le planning';
+  }
+  if (event === 'panne_declaree') { toast(`Panne déclarée : ${data.machine_id}`, 'warning'); }
+  if (event === 'panne_resolue')  { toast(`Panne résolue : ${data.machine_id}`, 'success'); }
+}
+
+// ═══════════════════════════════════════════════════════════
+//  DASHBOARD
+// ═══════════════════════════════════════════════════════════
+async function loadDashboard() {
+  const grid = document.getElementById('kpi-grid');
+  grid.innerHTML = '<div class="loading">Chargement…</div>';
+  try {
+    const [health, result] = await Promise.all([
+      api('/health'),
+      api('/planning/resultat').catch(() => null),
+    ]);
+
+    const kpis = [
+      { label: 'Machines',        value: health.nb_machines,       sub: 'dans le parc',             cls: '' },
+      { label: 'OF actifs',       value: health.nb_of,             sub: 'ordres de fabrication',    cls: '' },
+      { label: 'Aléas actifs',    value: health.nb_aleas_actifs,   sub: 'pannes + maintenances',    cls: health.nb_aleas_actifs > 0 ? 'warning' : 'success' },
+    ];
+    if (result) {
+      kpis.push(
+        { label: 'Makespan',       value: result.makespan_h?.toFixed(1) + 'h', sub: 'durée totale',  cls: '' },
+        { label: 'OF en retard',   value: result.of_en_retard,      sub: 'sur ' + result.nb_of_planifies, cls: result.of_en_retard > 0 ? 'danger' : 'success' },
+        { label: 'Tâches non plan.',value: result.nb_taches_non_planifiees, sub: 'à replanifier', cls: result.nb_taches_non_planifiees > 0 ? 'warning' : 'success' },
+      );
+    }
+
+    grid.innerHTML = kpis.map(k => `
+      <div class="kpi ${k.cls}">
+        <div class="kpi-label">${k.label}</div>
+        <div class="kpi-value">${k.value ?? '—'}</div>
+        <div class="kpi-sub">${k.sub}</div>
+      </div>
+    `).join('');
+
+    // Utilisation machines
+    const utilSection = document.getElementById('util-section');
+    if (result && result.taux_utilisation) {
+      const entries = Object.entries(result.taux_utilisation).sort((a, b) => b[1] - a[1]);
+      utilSection.innerHTML = `
+        <div class="card" style="padding:16px">
+          <div style="font-size:13px;font-weight:600;margin-bottom:14px">Taux d'utilisation par machine</div>
+          ${entries.map(([m, t]) => {
+            const pct = Math.min(100, t);
+            const cls = pct >= 80 ? 'hot' : pct >= 50 ? 'warn' : '';
+            return `<div style="display:flex;align-items:center;gap:12px;margin-bottom:8px">
+              <div style="width:130px;font-size:12px;font-family:monospace;color:var(--dim)">${m}</div>
+              <div class="util-bar" style="flex:1">
+                <div class="util-track"><div class="util-fill ${cls}" style="width:${pct}%"></div></div>
+              </div>
+              <div style="font-size:11px;font-family:monospace;width:40px;text-align:right">${t.toFixed(1)}%</div>
+            </div>`;
+          }).join('')}
+        </div>
+      `;
+    } else {
+      utilSection.innerHTML = '';
+    }
+  } catch (e) {
+    grid.innerHTML = `<div class="empty">Erreur : ${e.message}</div>`;
+  }
+}
+
+// ═══════════════════════════════════════════════════════════
+//  PLANNING / GANTT
+// ═══════════════════════════════════════════════════════════
+async function lancerPlanning() {
+  const btn = document.getElementById('btn-lancer');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span> Calcul en cours…';
+  try {
+    await api('/planning/lancer', {
+      method: 'POST',
+      body: JSON.stringify({
+        solver: document.getElementById('solver-sel').value,
+        horizon_heures: parseInt(document.getElementById('horizon-input').value),
+      }),
+    });
+    toast('Planning lancé…', 'info');
+  } catch (e) {
+    toast('Erreur : ' + e.message, 'error');
+    btn.disabled = false;
+    btn.innerHTML = '▶ Lancer le planning';
+  }
+}
+
+// ── Gantt state
+let ganttData = null;
+let zoomLevel = 1.0;
+let ganttHiddenMachines = new Set();
+let ganttHiddenOFs = new Set();
+const PX_H   = 20;
+const ROW_H  = 36;
+const LABEL_W = 130;
+const HEADER  = 28;
+
+async function loadGantt() {
+  try {
+    ganttData = await api('/planning/gantt');
+    document.getElementById('gantt-sub').textContent = (ganttData.taches?.length || 0) + ' tâches planifiées';
+    ganttHiddenMachines.clear();
+    ganttHiddenOFs.clear();
+    buildGanttControls();
+    drawGantt();
+    buildNonPlan();
+  } catch (_) {
+    document.getElementById('gantt-sub').textContent = 'Aucun planning calculé';
+  }
+}
+
+function buildGanttControls() {
+  if (!ganttData) return;
+  // Machine filters
+  const mf = document.getElementById('machine-filters');
+  mf.innerHTML = ganttData.machines.map(m =>
+    `<button class="m-tag on" id="mtag-${m}" onclick="toggleMachine('${m}')">${m}</button>`
+  ).join('');
+  // OF legend
+  const leg = document.getElementById('of-legend');
+  leg.innerHTML = ganttData.of_ids.map(id => {
+    const color = ganttData.palette[id] || '#888';
+    return `<button class="leg-item" id="leg-${id}" onclick="toggleOf('${id}')">
+      <span class="leg-dot" style="background:${color}"></span>${id}
+    </button>`;
+  }).join('');
+}
+
+function toggleMachine(m) {
+  if (ganttHiddenMachines.has(m)) { ganttHiddenMachines.delete(m); document.getElementById('mtag-'+m)?.classList.add('on'); }
+  else { ganttHiddenMachines.add(m); document.getElementById('mtag-'+m)?.classList.remove('on'); }
+  drawGantt();
+}
+function toggleOf(id) {
+  if (ganttHiddenOFs.has(id)) { ganttHiddenOFs.delete(id); document.getElementById('leg-'+id)?.classList.remove('off'); }
+  else { ganttHiddenOFs.add(id); document.getElementById('leg-'+id)?.classList.add('off'); }
+  drawGantt();
+}
+function changeZoom(d) {
+  zoomLevel = Math.max(0.15, Math.min(6, zoomLevel + d));
+  document.getElementById('zoom-label').textContent = Math.round(zoomLevel * 100) + '%';
+  drawGantt();
+}
+function ganttZoomReset() { zoomLevel = 1; document.getElementById('zoom-label').textContent = '100%'; drawGantt(); }
+
+function lum(hex) {
+  const m = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
+  if (!m) return 0.5;
+  return (0.299*parseInt(m[1],16) + 0.587*parseInt(m[2],16) + 0.114*parseInt(m[3],16)) / 255;
+}
+
+function rrect(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x+r, y); ctx.lineTo(x+w-r, y);
+  ctx.quadraticCurveTo(x+w, y, x+w, y+r);
+  ctx.lineTo(x+w, y+h-r); ctx.quadraticCurveTo(x+w, y+h, x+w-r, y+h);
+  ctx.lineTo(x+r, y+h); ctx.quadraticCurveTo(x, y+h, x, y+h-r);
+  ctx.lineTo(x, y+r); ctx.quadraticCurveTo(x, y, x+r, y);
+  ctx.closePath();
+}
+
+// ── Options helpers ────────────────────────────────────────
+function optOn(id) { const el = document.getElementById(id); return el ? el.checked : true; }
+
+function drawGantt() {
+  const d = ganttData;
+  if (!d) return;
+  const canvas = document.getElementById('gantt-canvas');
+  const ctx = canvas.getContext('2d');
+  const vis = d.machines.filter(m => !ganttHiddenMachines.has(m));
+  const tMin = new Date(d.t_min).getTime();
+  const tMax = new Date(d.t_max).getTime();
+  const dH = Math.max((tMax - tMin) / 3_600_000, 1);
+  const pxH = PX_H * zoomLevel;
+  const W = LABEL_W + dH * pxH + 60;
+  const H = HEADER + vis.length * ROW_H + 10;
+  canvas.width = W; canvas.height = H;
+
+  const showHeures  = optOn('opt-heures');
+  const showJours   = optOn('opt-jours');
+  const showQuarts  = optOn('opt-quarts');
+  const showLabelOp = optOn('opt-label-op');
+  const showDurees  = optOn('opt-durees');
+
+  // ── Fond ────────────────────────────────────────────────
+  ctx.fillStyle = '#f0f2f7';
+  ctx.fillRect(0, 0, W, H);
+
+  // ── Bandes jour alternées (fond léger) ─────────────────
+  if (showJours) {
+    let dayToggle = false;
+    const msPerDay = 24 * 3_600_000;
+    const firstMidnight = new Date(tMin);
+    firstMidnight.setHours(0, 0, 0, 0);
+    firstMidnight.setDate(firstMidnight.getDate() + 1);
+    let dayStart = tMin;
+    while (dayStart < tMax + msPerDay) {
+      const dayEnd = dayStart + msPerDay;
+      const x1 = LABEL_W + (dayStart - tMin) / 3_600_000 * pxH;
+      const x2 = LABEL_W + (dayEnd   - tMin) / 3_600_000 * pxH;
+      if (dayToggle) {
+        ctx.fillStyle = 'rgba(99,120,180,0.04)';
+        ctx.fillRect(Math.max(x1, LABEL_W), HEADER, x2 - Math.max(x1, LABEL_W), H - HEADER);
+      }
+      dayToggle = !dayToggle;
+      dayStart = dayEnd;
+    }
+  }
+
+  // ── Lignes machines (fond alterné par ligne) ────────────
+  vis.forEach((m, row) => {
+    const y = HEADER + row * ROW_H;
+    ctx.fillStyle = row % 2 === 0 ? 'rgba(255,255,255,0.9)' : 'rgba(247,248,252,0.9)';
+    ctx.fillRect(LABEL_W, y, W - LABEL_W, ROW_H);
+  });
+
+  // ── Séparateurs de quarts (6h, 14h, 22h) ───────────────
+  if (showQuarts) {
+    const QUART_HOURS = [6, 14, 22];
+    ctx.setLineDash([4, 3]);
+    ctx.strokeStyle = 'rgba(100,120,180,0.25)';
+    ctx.lineWidth = 1;
+    // Itérer sur chaque heure de l'horizon
+    for (let h = 0; h <= dH; h++) {
+      const dt = new Date(tMin + h * 3_600_000);
+      if (QUART_HOURS.includes(dt.getHours()) && dt.getMinutes() === 0) {
+        const x = LABEL_W + h * pxH;
+        ctx.beginPath();
+        ctx.moveTo(x, HEADER);
+        ctx.lineTo(x, H);
+        ctx.stroke();
+      }
+    }
+    ctx.setLineDash([]);
+  }
+
+  // ── Séparateurs de jours (trait plein) ─────────────────
+  if (showJours) {
+    ctx.strokeStyle = 'rgba(80,100,160,0.35)';
+    ctx.lineWidth = 1.5;
+    for (let h = 0; h <= dH; h++) {
+      const dt = new Date(tMin + h * 3_600_000);
+      if (dt.getHours() === 0 && dt.getMinutes() === 0) {
+        const x = LABEL_W + h * pxH;
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, H);
+        ctx.stroke();
+      }
+    }
+    ctx.lineWidth = 1;
+  }
+
+  // ── Grille temporelle + labels axe ─────────────────────
+  // Choisir le pas selon le zoom : plus on zoome, plus on raffine
+  let stepH, subStepH;
+  if (pxH >= 60)      { stepH = 1;   subStepH = 0.5; }   // 1h major, 30min minor
+  else if (pxH >= 30) { stepH = 2;   subStepH = 1;   }   // 2h major, 1h minor
+  else if (pxH >= 10) { stepH = 6;   subStepH = 2;   }   // 6h major, 2h minor
+  else if (pxH >= 5)  { stepH = 12;  subStepH = 6;   }   // 12h major, 6h minor
+  else                { stepH = 24;  subStepH = 12;  }   // 24h major, 12h minor
+
+  // Traits fins (subStep)
+  ctx.strokeStyle = '#e5e9f4';
+  ctx.lineWidth = 0.5;
+  for (let h = 0; h <= dH + subStepH; h += subStepH) {
+    const x = LABEL_W + h * pxH;
+    ctx.beginPath(); ctx.moveTo(x, HEADER); ctx.lineTo(x, H); ctx.stroke();
+  }
+
+  // Traits majeurs + labels
+  ctx.font = '10px IBM Plex Mono, monospace'; ctx.textAlign = 'center';
+  ctx.lineWidth = 1;
+  for (let h = 0; h <= dH + stepH; h += stepH) {
+    const x = LABEL_W + h * pxH;
+    ctx.strokeStyle = '#ccd3e8';
+    ctx.beginPath(); ctx.moveTo(x, HEADER - 2); ctx.lineTo(x, H); ctx.stroke();
+
+    if (showHeures) {
+      const dt = new Date(tMin + h * 3_600_000);
+      ctx.fillStyle = '#5e6e8a';
+      // Si le pas est >= 24h → n'afficher que la date
+      // Si le pas est < 24h → afficher date + heure
+      let label;
+      if (stepH >= 24) {
+        label = `${dt.getDate()}/${dt.getMonth()+1}`;
+      } else if (stepH >= 6) {
+        label = `${dt.getDate()}/${dt.getMonth()+1} ${String(dt.getHours()).padStart(2,'0')}h`;
+      } else {
+        label = `${String(dt.getHours()).padStart(2,'0')}:${String(dt.getMinutes()).padStart(2,'0')}`;
+      }
+      ctx.fillText(label, x, 16);
+    }
+  }
+
+  // ── Labels machines + séparateurs lignes ────────────────
+  vis.forEach((m, row) => {
+    const y = HEADER + row * ROW_H;
+    ctx.fillStyle = '#1c2533';
+    ctx.font = '11px IBM Plex Sans, sans-serif';
+    ctx.textAlign = 'right';
+    ctx.fillText(m, LABEL_W - 8, y + ROW_H / 2 + 4);
+    ctx.strokeStyle = '#dde3ef'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(0, y + ROW_H); ctx.lineTo(W, y + ROW_H); ctx.stroke();
+  });
+
+  // ── Tâches ──────────────────────────────────────────────
+  d.taches.forEach(t => {
+    if (!t.debut || !t.fin || !t.machine) return;
+    if (ganttHiddenMachines.has(t.machine)) return;
+    if (ganttHiddenOFs.has(t.of_id)) return;
+    const row = vis.indexOf(t.machine);
+    if (row < 0) return;
+
+    const y   = HEADER + row * ROW_H;
+    const tS  = new Date(t.debut).getTime();
+    const tE  = new Date(t.fin).getTime();
+    const x1  = LABEL_W + (tS - tMin) / 3_600_000 * pxH;
+    const bW  = Math.max(2, (tE - tS) / 3_600_000 * pxH);
+    const sW  = t.setup_min > 0 ? Math.max(1, t.setup_min / 60 * pxH) : 0;
+    const color = d.palette[t.of_id] || '#6b7280';
+
+    // Setup (zone hachurée)
+    if (sW > 0) {
+      ctx.fillStyle = color + '33';
+      ctx.fillRect(x1, y + 5, sW, ROW_H - 10);
+      // Hachures diagonales
+      ctx.save();
+      ctx.beginPath(); ctx.rect(x1, y + 5, sW, ROW_H - 10); ctx.clip();
+      ctx.strokeStyle = color + '66'; ctx.lineWidth = 1;
+      for (let d2 = -ROW_H; d2 < sW + ROW_H; d2 += 5) {
+        ctx.beginPath();
+        ctx.moveTo(x1 + d2, y + 5);
+        ctx.lineTo(x1 + d2 + ROW_H, y + ROW_H - 5);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    // Barre principale
+    const barX = x1 + sW + 1;
+    const barW = Math.max(bW - sW - 2, 2);
+    const barY = y + 5;
+    const barH = ROW_H - 10;
+    ctx.fillStyle = color;
+    rrect(ctx, barX, barY, barW, barH, 3); ctx.fill();
+
+    // Dégradé léger (relief)
+    const grad = ctx.createLinearGradient(barX, barY, barX, barY + barH);
+    grad.addColorStop(0, 'rgba(255,255,255,0.18)');
+    grad.addColorStop(1, 'rgba(0,0,0,0.06)');
+    ctx.fillStyle = grad;
+    rrect(ctx, barX, barY, barW, barH, 3); ctx.fill();
+
+    // Bordure retard
+    if (t.en_retard) {
+      ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 2;
+      rrect(ctx, barX, barY, barW, barH, 3); ctx.stroke();
+      ctx.lineWidth = 1;
+    }
+
+    // ── Label dans la barre ──────────────────────────────
+    const textColor = lum(color) > 0.5 ? '#1c2533' : '#fff';
+    ctx.font = '10px IBM Plex Sans, sans-serif';
+    ctx.textAlign = 'left';
+    ctx.save();
+    ctx.beginPath(); ctx.rect(barX + 3, barY, barW - 6, barH); ctx.clip();
+
+    if (barW > 20) {
+      // Ligne 1 : OF id
+      ctx.fillStyle = textColor;
+      ctx.font = 'bold 10px IBM Plex Sans, sans-serif';
+      const label1 = t.of_id;
+      ctx.fillText(label1, barX + 5, barY + (showLabelOp || showDurees ? barH * 0.38 : barH * 0.55));
+
+      // Ligne 2 : Nom opération (si option active et barre assez haute)
+      if (showLabelOp && barW > 60) {
+        ctx.font = '9px IBM Plex Sans, sans-serif';
+        ctx.fillStyle = textColor + 'cc';
+        ctx.fillText(t.nom_operation || '', barX + 5, barY + barH * 0.65);
+      }
+
+      // Ligne 3 : durée
+      if (showDurees && barW > 50) {
+        const durStr = t.duree_min >= 60
+          ? Math.floor(t.duree_min/60) + 'h' + (t.duree_min%60 ? String(t.duree_min%60).padStart(2,'0') : '')
+          : t.duree_min + 'min';
+        ctx.font = '9px IBM Plex Mono, monospace';
+        ctx.fillStyle = textColor + 'aa';
+        ctx.textAlign = 'right';
+        ctx.fillText(durStr, barX + barW - 5, barY + barH * 0.88);
+        ctx.textAlign = 'left';
+      }
+    }
+    ctx.restore();
+  });
+
+  // ── Ligne "Maintenant" ──────────────────────────────────
+  const nowX = LABEL_W + (Date.now() - tMin) / 3_600_000 * pxH;
+  if (nowX > LABEL_W && nowX < W) {
+    ctx.strokeStyle = '#0052cc'; ctx.lineWidth = 2;
+    ctx.setLineDash([6, 3]);
+    ctx.beginPath(); ctx.moveTo(nowX, 0); ctx.lineTo(nowX, H); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.lineWidth = 1;
+    // Label "Maintenant"
+    ctx.fillStyle = '#0052cc';
+    ctx.font = 'bold 10px IBM Plex Sans, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('▼', nowX, 10);
+  }
+}
+
+function ganttHover(e) {
+  const d = ganttData;
+  if (!d) return;
+  const canvas = document.getElementById('gantt-canvas');
+  const wrap   = document.getElementById('gantt-wrap');
+  const rect   = canvas.getBoundingClientRect();
+  const mx = e.clientX - rect.left + wrap.scrollLeft;
+  const my = e.clientY - rect.top  + wrap.scrollTop;
+  const tMin = new Date(d.t_min).getTime();
+  const pxH  = PX_H * zoomLevel;
+  const vis  = d.machines.filter(m => !ganttHiddenMachines.has(m));
+  const tip  = document.getElementById('gantt-tooltip');
+
+  for (const t of d.taches) {
+    if (!t.debut||!t.fin||!t.machine) continue;
+    if (ganttHiddenMachines.has(t.machine)||ganttHiddenOFs.has(t.of_id)) continue;
+    const row = vis.indexOf(t.machine);
+    if (row<0) continue;
+    const y1 = HEADER + row * ROW_H;
+    const x1 = LABEL_W + (new Date(t.debut).getTime()-tMin)/3_600_000*pxH;
+    const x2 = LABEL_W + (new Date(t.fin).getTime()-tMin)/3_600_000*pxH;
+    if (mx>=x1&&mx<=x2&&my>=y1&&my<=y1+ROW_H) {
+      document.getElementById('tt-title').textContent = t.of_id + ' — ' + t.nom_operation;
+      document.getElementById('tt-machine').textContent = t.machine;
+      document.getElementById('tt-debut').textContent   = fmtDate(t.debut);
+      document.getElementById('tt-fin').textContent     = fmtDate(t.fin);
+      document.getElementById('tt-duree').textContent   = Math.round(t.duree_min) + ' min';
+      const sr = document.getElementById('tt-setup-row');
+      sr.style.display = t.setup_min > 0 ? '' : 'none';
+      document.getElementById('tt-setup').textContent = t.setup_min + ' min';
+      document.getElementById('tt-retard').style.display = t.en_retard ? '' : 'none';
+      tip.style.display = 'block';
+      tip.style.left = Math.min(e.offsetX+14, canvas.width-220) + 'px';
+      tip.style.top  = e.offsetY+14 + 'px';
+      return;
+    }
+  }
+  tip.style.display = 'none';
+}
+
+function buildNonPlan() {
+  const d = ganttData;
+  const el = document.getElementById('non-plan-section');
+  if (!d || !d.non_planifiees?.length) { el.innerHTML=''; return; }
+  el.innerHTML = `<div class="card" style="padding:14px">
+    <div style="font-size:13px;font-weight:600;color:var(--warning);margin-bottom:10px">⚠ Tâches non planifiées (${d.non_planifiees.length})</div>
+    <div style="display:flex;flex-wrap:wrap;gap:8px">
+      ${d.non_planifiees.map(t=>`<span style="background:var(--warning-bg);padding:4px 10px;border-radius:6px;font-size:12px"><span class="mono">${t.of_id}</span> — ${t.nom_operation}</span>`).join('')}
+    </div>
+  </div>`;
+}
+
+// ═══════════════════════════════════════════════════════════
+//  OF
+// ═══════════════════════════════════════════════════════════
+async function loadOf() {
+  const tbody = document.getElementById('of-tbody');
+  tbody.innerHTML = '<tr><td colspan="10" class="loading">Chargement…</td></tr>';
+  try {
+    const params = new URLSearchParams();
+    const u = document.getElementById('of-filter-urgence').value;
+    const r = document.getElementById('of-filter-retard').value;
+    if (u) params.set('urgence', u);
+    if (r) params.set('en_retard', r);
+    const data = await api('/of?' + params);
+    const of_list = Array.isArray(data) ? data : (data.of || []);
+    document.getElementById('of-sub').textContent = of_list.length + ' ordres de fabrication';
+    if (!of_list.length) {
+      tbody.innerHTML = '<tr><td colspan="10" class="empty">Aucun OF</td></tr>';
+      return;
+    }
+    tbody.innerHTML = of_list.map(o => `
+      <tr>
+        <td class="mono">${o.id}</td>
+        <td>${o.nom_produit ?? '—'}</td>
+        <td><span class="badge badge-neutral">${o.gamme_id ?? '—'}</span></td>
+        <td class="mono">${(o.quantite_cible||o.quantite||0).toLocaleString()}</td>
+        <td>${urgenceBadge(o.urgence)}</td>
+        <td class="mono">${fmtDate(o.date_lancement_souhaitee||o.lancement_au_plus_tot)}</td>
+        <td class="mono">${fmtDate(o.date_fin_souhaitee||o.fin_souhaitee)}</td>
+        <td><span class="badge badge-neutral">${o.statut ?? '—'}</span></td>
+        <td>${o.en_retard ? '<span class="badge badge-danger">⚠ Retard</span>' : '<span class="badge badge-success">OK</span>'}</td>
+        <td style="display:flex;gap:4px">
+          <button class="btn btn-ghost btn-sm" onclick='editOf(${JSON.stringify(o)})'>✎</button>
+          <button class="btn btn-ghost btn-sm" style="color:var(--danger)" onclick="deleteOf('${o.id}')">✕</button>
+        </td>
+      </tr>
+    `).join('');
+  } catch (e) {
+    tbody.innerHTML = `<tr><td colspan="10" class="empty">Erreur : ${e.message}</td></tr>`;
+  }
+}
+
+// Charger gammes pour le select
+async function loadGammes() {
+  try {
+    const data = await api('/parc/gammes');
+    const gammes = Array.isArray(data) ? data : (data.gammes || []);
+    const sel = document.getElementById('of-gamme');
+    sel.innerHTML = gammes.map(g => `<option value="${g.id}">${g.id} — ${g.nom}</option>`).join('');
+  } catch (_) {}
+}
+
+function openOfModal(of = null) {
+  document.getElementById('of-modal-title').textContent = of ? 'Modifier OF' : 'Nouvel OF';
+  document.getElementById('of-edit-id').value = of?.id || '';
+  document.getElementById('of-id').value      = of?.id || '';
+  document.getElementById('of-id').disabled   = !!of;
+  document.getElementById('of-produit').value  = of?.produit || '';
+  document.getElementById('of-urgence').value  = of?.urgence || 'NORMAL';
+  document.getElementById('of-qte').value      = of?.quantite_cible || of?.quantite || 10000;
+  document.getElementById('of-lot').value      = of?.taille_lot || 5000;
+  document.getElementById('of-client').value   = of?.client || '';
+  document.getElementById('of-ref').value      = of?.ref_client || '';
+  document.getElementById('of-notes').value    = of?.notes || '';
+  if (of?.lancement_au_plus_tot) document.getElementById('of-lanc').value = of.lancement_au_plus_tot.slice(0,16);
+  if (of?.fin_souhaitee) document.getElementById('of-fin').value = of.fin_souhaitee.slice(0,16);
+  document.getElementById('of-modal').classList.add('open');
+}
+function closeOfModal() { document.getElementById('of-modal').classList.remove('open'); }
+function editOf(o) { openOfModal(o); }
+
+async function saveOf() {
+  const editId = document.getElementById('of-edit-id').value;
+  const body = {
+    id:                   document.getElementById('of-id').value,
+    nom_produit:          document.getElementById('of-produit').value,
+    gamme_id:             document.getElementById('of-gamme').value,
+    urgence:              document.getElementById('of-urgence').value,
+    quantite_cible:       parseInt(document.getElementById('of-qte').value),
+    taille_lot:           parseInt(document.getElementById('of-lot').value),
+    client:               document.getElementById('of-client').value || null,
+    reference_commande:   document.getElementById('of-ref').value || null,
+    notes:                document.getElementById('of-notes').value || null,
+    date_lancement_souhaitee: document.getElementById('of-lanc').value || null,
+    date_fin_souhaitee:   document.getElementById('of-fin').value || null,
+  };
+  try {
+    if (editId) {
+      await api(`/of/${editId}`, { method: 'PUT', body: JSON.stringify(body) });
+      toast('OF modifié', 'success');
+    } else {
+      await api('/of', { method: 'POST', body: JSON.stringify(body) });
+      toast('OF créé', 'success');
+    }
+    closeOfModal();
+    loadOf();
+  } catch (e) { toast('Erreur : ' + e.message, 'error'); }
+}
+
+async function deleteOf(id) {
+  if (!confirm(`Supprimer l'OF ${id} ?`)) return;
+  try {
+    await api(`/of/${id}`, { method: 'DELETE' });
+    toast('OF supprimé', 'success');
+    loadOf();
+  } catch (e) { toast('Erreur : ' + e.message, 'error'); }
+}
+
+// ═══════════════════════════════════════════════════════════
+//  MACHINES
+// ═══════════════════════════════════════════════════════════
+let utilMap = {};
+async function loadMachines() {
+  const tbody = document.getElementById('machines-tbody');
+  tbody.innerHTML = '<tr><td colspan="10" class="loading">Chargement…</td></tr>';
+  try {
+    const data = await api('/parc/machines');
+    const machines = Array.isArray(data) ? data : (data.machines || []);
+    document.getElementById('machines-sub').textContent = machines.length + ' machines dans le parc';
+    // Charger utilisation
+    try {
+      const r = await api('/planning/resultat');
+      utilMap = r.taux_utilisation || {};
+    } catch(_) { utilMap = {}; }
+
+    tbody.innerHTML = machines.map(m => {
+      const util = utilMap[m.id];
+      const pct  = util !== undefined ? Math.min(100, util) : null;
+      const cls  = pct === null ? '' : pct >= 80 ? 'hot' : pct >= 50 ? 'warn' : '';
+      const utilHtml = pct !== null
+        ? `<div class="util-bar"><div class="util-track"><div class="util-fill ${cls}" style="width:${pct}%"></div></div><span class="mono" style="font-size:11px;width:38px;text-align:right">${util.toFixed(1)}%</span></div>`
+        : '—';
+      return `<tr>
+        <td class="mono">${m.id}</td>
+        <td>${m.nom}</td>
+        <td><span class="badge badge-neutral">${m.type_machine}</span></td>
+        <td class="mono">${(m.vitesse_u_par_h||0).toLocaleString()}</td>
+        <td>${statutBadge(m.statut)}</td>
+        <td><span class="dispo-dot ${m.disponible?'on':''}"></span></td>
+        <td style="font-size:11px;color:var(--dim)">${(m.quarts_autorises||[]).join(', ')}</td>
+        <td class="mono">${m.setup_defaut_min}</td>
+        <td>${utilHtml}</td>
+        <td><button class="btn btn-ghost btn-sm" onclick='openMachineModal(${JSON.stringify(m)})'>✎</button></td>
+      </tr>`;
+    }).join('');
+  } catch (e) {
+    tbody.innerHTML = `<tr><td colspan="10" class="empty">Erreur : ${e.message}</td></tr>`;
+  }
+}
+
+function openMachineModal(m) {
+  document.getElementById('machine-modal-title').textContent = 'Modifier ' + m.id;
+  document.getElementById('m-edit-id').value = m.id;
+  document.getElementById('m-vitesse').value = m.vitesse_u_par_h;
+  document.getElementById('m-quarts').value  = (m.quarts_autorises||[]).join(',');
+  document.getElementById('machine-modal').classList.add('open');
+}
+
+async function saveMachine() {
+  const id = document.getElementById('m-edit-id').value;
+  const body = {
+    vitesse_production: parseInt(document.getElementById('m-vitesse').value),
+    quarts_autorises:   document.getElementById('m-quarts').value.split(',').map(s=>s.trim()).filter(Boolean),
+  };
+  try {
+    await api(`/parc/machines/${id}`, { method: 'PUT', body: JSON.stringify(body) });
+    toast(`Machine ${id} mise à jour`, 'success');
+    document.getElementById('machine-modal').classList.remove('open');
+    loadMachines();
+  } catch (e) { toast('Erreur : ' + e.message, 'error'); }
+}
+
+// ═══════════════════════════════════════════════════════════
+//  ALÉAS
+// ═══════════════════════════════════════════════════════════
+async function loadAleas() {
+  const tbody = document.getElementById('aleas-tbody');
+  tbody.innerHTML = '<tr><td colspan="9" class="loading">Chargement…</td></tr>';
+  try {
+    const data = await api('/aleas');
+    const aleas = Array.isArray(data) ? data : (data.aleas || []);
+    document.getElementById('aleas-count').textContent = aleas.length;
+    if (!aleas.length) {
+      tbody.innerHTML = '<tr><td colspan="9" class="empty">✓ Aucun aléa actif</td></tr>';
+      return;
+    }
+    tbody.innerHTML = aleas.map(a => `
+      <tr style="${a.resolu?'opacity:.5':''}">
+        <td class="mono">${a.machine_id}</td>
+        <td><span class="badge badge-neutral">${a.type_alea}</span></td>
+        <td>${severiteBadge(a.severite)}</td>
+        <td class="mono">${fmtDate(a.debut)}</td>
+        <td class="mono">${fmtDate(a.fin_estimee)}</td>
+        <td class="mono">${a.duree_estimee_min}</td>
+        <td>${a.description||'—'}</td>
+        <td><span class="dispo-dot ${a.resolu?'on':''}"></span></td>
+        <td>${!a.resolu ? `<button class="btn btn-outline btn-sm" onclick="resoudreAlea('${a.id}')">✓ Résoudre</button>` : ''}</td>
+      </tr>
+    `).join('');
+  } catch (e) {
+    tbody.innerHTML = `<tr><td colspan="9" class="empty">Erreur : ${e.message}</td></tr>`;
+  }
+
+  // Peupler les selects machines
+  try {
+    const d = await api('/parc/machines');
+    const opts = (d.machines||[]).map(m=>`<option value="${m.id}">${m.id} — ${m.nom}</option>`).join('');
+    document.getElementById('panne-machine').innerHTML = opts;
+    document.getElementById('maint-machine').innerHTML = opts;
+  } catch(_) {}
+}
+
+async function resoudreAlea(id) {
+  try {
+    await api(`/aleas/${id}`, { method: 'DELETE' });
+    toast('Aléa résolu', 'success');
+    loadAleas();
+  } catch (e) { toast('Erreur : ' + e.message, 'error'); }
+}
+
+async function declarerPanne() {
+  const mid = document.getElementById('panne-machine').value;
+  const dur = parseInt(document.getElementById('panne-duree').value);
+  if (!mid || !dur) { toast('Machine et durée requis', 'warning'); return; }
+  try {
+    await api('/aleas/panne', { method: 'POST', body: JSON.stringify({
+      machine_id: mid,
+      duree_estimee_min: dur,
+      severite: document.getElementById('panne-severite').value,
+      description: document.getElementById('panne-desc').value || null,
+    })});
+    toast(`Panne déclarée sur ${mid}`, 'warning');
+    loadAleas();
+    showAleaTab('liste', document.querySelector('.tab-btn'));
+  } catch (e) { toast('Erreur : ' + e.message, 'error'); }
+}
+
+async function planifierMaintenance() {
+  const mid   = document.getElementById('maint-machine').value;
+  const debut = document.getElementById('maint-debut').value;
+  const dur   = parseInt(document.getElementById('maint-duree').value);
+  if (!mid||!debut||!dur) { toast('Machine, début et durée requis', 'warning'); return; }
+  try {
+    await api('/aleas/maintenance', { method: 'POST', body: JSON.stringify({
+      machine_id: mid,
+      debut: debut,
+      duree_min: dur,
+      description: document.getElementById('maint-desc').value || null,
+    })});
+    toast('Maintenance planifiée', 'success');
+    loadAleas();
+  } catch (e) { toast('Erreur : ' + e.message, 'error'); }
+}
+
+function showAleaTab(name, btn) {
+  ['liste','panne','maintenance'].forEach(t => {
+    document.getElementById('alea-tab-'+t).style.display = t===name ? '' : 'none';
+  });
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+}
+
+// ═══════════════════════════════════════════════════════════
+//  ARIA
+// ═══════════════════════════════════════════════════════════
+async function ariaSend(text) {
+  const input = document.getElementById('chat-input');
+  const msg   = text || input.value.trim();
+  if (!msg) return;
+  input.value = '';
+
+  appendMsg('user', msg);
+  const thinkingId = appendThinking();
+
+  try {
+    const r = await api('/aria/message', { method: 'POST', body: JSON.stringify({ message: msg, auto_executer: true }) });
+    removeThinking(thinkingId);
+    appendMsg('aria', r.reponse || JSON.stringify(r));
+  } catch (e) {
+    removeThinking(thinkingId);
+    appendMsg('aria', '⚠ ' + e.message + '\n\nVérifiez que le backend est démarré et qu\'une clé Anthropic est configurée (ANTHROPIC_API_KEY).');
+  }
+}
+
+function appendMsg(role, text) {
+  const area = document.getElementById('chat-messages');
+  const div  = document.createElement('div');
+  div.className = 'msg ' + (role === 'user' ? 'user' : 'aria');
+  const avatar = role === 'user' ? 'U' : '◎';
+  div.innerHTML = `
+    <div class="msg-avatar">${avatar}</div>
+    <div class="msg-bubble">${text.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\n/g,'<br>').replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>')}</div>
+  `;
+  area.appendChild(div);
+  area.scrollTop = area.scrollHeight;
+  return div;
+}
+
+function appendThinking() {
+  const area = document.getElementById('chat-messages');
+  const div  = document.createElement('div');
+  div.className = 'msg aria';
+  div.id = 'thinking-' + Date.now();
+  div.innerHTML = `<div class="msg-avatar">◎</div><div class="msg-bubble"><div class="thinking"><span></span><span></span><span></span></div></div>`;
+  area.appendChild(div);
+  area.scrollTop = area.scrollHeight;
+  return div.id;
+}
+
+function removeThinking(id) {
+  document.getElementById(id)?.remove();
+}
+
+async function resetAria() {
+  try { await api('/aria/reset', { method: 'POST' }); } catch(_) {}
+  document.getElementById('chat-messages').innerHTML = `
+    <div style="text-align:center;padding:40px;color:var(--dim)">
+      <div style="font-size:40px;margin-bottom:12px">◎</div>
+      <div style="font-size:16px;font-weight:600;color:var(--text);margin-bottom:6px">Bonjour, je suis ARIA</div>
+      <div style="font-size:13px">Posez-moi vos questions sur le planning de production.</div>
+    </div>`;
+}
+
+
+// ═══════════════════════════════════════════════════════════
+//  EXPORT GANTT
+// ═══════════════════════════════════════════════════════════
+
+function exportGanttPNG() {
+  const d = ganttData;
+  if (!d || !d.taches.length) { toast('Aucune donnée à exporter', 'warning'); return; }
+
+  // Créer un canvas hors-écran avec fond blanc pour impression
+  const srcCanvas = document.getElementById('gantt-canvas');
+  const offscreen = document.createElement('canvas');
+  offscreen.width  = srcCanvas.width;
+  offscreen.height = srcCanvas.height;
+  const ctx = offscreen.getContext('2d');
+
+  // Fond blanc
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, offscreen.width, offscreen.height);
+
+  // Copier le canvas Gantt
+  ctx.drawImage(srcCanvas, 0, 0);
+
+  // Ajouter filigrane / titre
+  const now = new Date();
+  ctx.fillStyle = 'rgba(100,120,180,0.5)';
+  ctx.font = '11px IBM Plex Sans, sans-serif';
+  ctx.textAlign = 'right';
+  ctx.fillText('APS — Export ' + now.toLocaleDateString('fr-FR') + ' ' + now.toLocaleTimeString('fr-FR'), offscreen.width - 8, offscreen.height - 6);
+
+  // Télécharger
+  const a = document.createElement('a');
+  a.download = 'gantt_' + now.toISOString().slice(0,10) + '.png';
+  a.href = offscreen.toDataURL('image/png');
+  a.click();
+  toast('Gantt exporté en PNG', 'success');
+}
+
+function exportGanttCSV() {
+  const d = ganttData;
+  if (!d || !d.taches.length) { toast('Aucune donnée à exporter', 'warning'); return; }
+
+  const sep = ';';
+  const headers = ['OF', 'Opération', 'Machine', 'Début', 'Fin', 'Durée (min)', 'Setup (min)', 'En retard', 'Deadline'];
+  const rows = d.taches
+    .filter(t => t.debut && t.fin && t.machine)
+    .map(t => [
+      t.of_id,
+      '"' + (t.nom_operation || '').replace(/"/g, '""') + '"',
+      t.machine,
+      t.debut ? new Date(t.debut).toLocaleString('fr-FR') : '',
+      t.fin    ? new Date(t.fin).toLocaleString('fr-FR')  : '',
+      t.duree_min || 0,
+      t.setup_min || 0,
+      t.en_retard ? 'OUI' : 'NON',
+      t.deadline ? new Date(t.deadline).toLocaleString('fr-FR') : '',
+    ].join(sep));
+
+  // Ajouter les non planifiées
+  const nonPlan = d.non_planifiees || [];
+  const nonRows = nonPlan.map(t => [
+    t.of_id,
+    '"' + (t.nom_operation || '').replace(/"/g, '""') + '"',
+    'NON PLANIFIÉ',
+    '', '', t.duree_min || 0, t.setup_min || 0, 'N/A', '',
+  ].join(sep));
+
+  const csv = '﻿' + // BOM UTF-8 pour Excel
+    headers.join(sep) + '\n' +
+    rows.join('\n') +
+    (nonRows.length ? '\n' + nonRows.join('\n') : '');
+
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const now = new Date();
+  const a = document.createElement('a');
+  a.download = 'gantt_' + now.toISOString().slice(0,10) + '.csv';
+  a.href = URL.createObjectURL(blob);
+  a.click();
+  URL.revokeObjectURL(a.href);
+  toast(`CSV exporté — ${rows.length} tâches`, 'success');
+}
+
+function exportGanttJSON() {
+  const d = ganttData;
+  if (!d || !d.taches.length) { toast('Aucune donnée à exporter', 'warning'); return; }
+
+  const payload = {
+    export_date: new Date().toISOString(),
+    t_min: d.t_min, t_max: d.t_max,
+    nb_machines: d.machines.length,
+    nb_taches_planifiees: d.taches.filter(t => t.debut).length,
+    nb_taches_non_planifiees: (d.non_planifiees || []).length,
+    taux_utilisation: d.taux_utilisation || {},
+    taches: d.taches,
+    non_planifiees: d.non_planifiees || [],
+  };
+
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+  const now = new Date();
+  const a = document.createElement('a');
+  a.download = 'gantt_' + now.toISOString().slice(0,10) + '.json';
+  a.href = URL.createObjectURL(blob);
+  a.click();
+  URL.revokeObjectURL(a.href);
+  toast('JSON exporté', 'success');
+}
+
+// ═══════════════════════════════════════════════════════════
+//  INIT
+// ═══════════════════════════════════════════════════════════
+connectWS();
+loadDashboard();
+loadGammes();
+</script>
+<script>
+// ─── PARAMÉTRAGE ──────────────────────────────────────────
+let allMachinesForOps = [];
+
+function showParamTab(name, btn) {
+  ['machines','gammes'].forEach(t => {
+    document.getElementById('param-tab-' + t).style.display = t === name ? '' : 'none';
+  });
+  document.querySelectorAll('#params-tabs .tab-btn').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+}
+
+async function loadParams() {
+  await Promise.all([loadParamMachines(), loadParamGammes()]);
+}
+
+// ── Param Machines ───────────────────────────────────────
+async function loadParamMachines() {
+  const tbody = document.getElementById('param-machines-tbody');
+  tbody.innerHTML = '<tr><td colspan="8" class="loading">Chargement...</td></tr>';
+  try {
+    const data = await api('/parc/machines');
+    const machines = Array.isArray(data) ? data : (data.machines || []);
+    allMachinesForOps = machines.map(m => m.id);
+    if (!machines.length) { tbody.innerHTML = '<tr><td colspan="8" class="empty">Aucune machine</td></tr>'; return; }
+    tbody.innerHTML = machines.map(m => {
+      const enc = encodeURIComponent(JSON.stringify(m));
+      return `<tr>
+        <td class="mono">${m.id}</td>
+        <td>${m.nom}</td>
+        <td><span class="badge badge-neutral">${m.type_machine}</span></td>
+        <td class="mono">${(m.vitesse_u_par_h||0).toLocaleString()}</td>
+        <td style="font-size:11px;color:var(--dim)">${(m.quarts_autorises||[]).join(', ')}</td>
+        <td style="text-align:center">${m.arret_inter_quart ? 'oui' : 'non'}</td>
+        <td class="mono">${m.setup_defaut_min}</td>
+        <td style="display:flex;gap:4px">
+          <button class="btn btn-ghost btn-sm" onclick="openEditMachineModal(JSON.parse(decodeURIComponent('${enc}')))">✎</button>
+          <button class="btn btn-ghost btn-sm" style="color:var(--danger)" onclick="deleteMachineParam('${m.id}')">✕</button>
+        </td>
+      </tr>`;
+    }).join('');
+  } catch(e) { tbody.innerHTML = `<tr><td colspan="8" class="empty">Erreur : ${e.message}</td></tr>`; }
+}
+
+function openNewMachineModal() {
+  document.getElementById('new-machine-title').textContent = 'Nouvelle machine';
+  document.getElementById('nm-edit-id').value = '';
+  document.getElementById('nm-id').value = '';
+  document.getElementById('nm-id').disabled = false;
+  document.getElementById('nm-nom').value = '';
+  document.getElementById('nm-type').value = 'autre';
+  document.getElementById('nm-vitesse').value = 50000;
+  document.getElementById('nm-quarts').value = 'MATIN,APREM,NUIT';
+  document.getElementById('nm-setup').value = 30;
+  document.getElementById('nm-arret').checked = false;
+  document.getElementById('new-machine-modal').classList.add('open');
+}
+
+function openEditMachineModal(m) {
+  document.getElementById('new-machine-title').textContent = 'Modifier ' + m.id;
+  document.getElementById('nm-edit-id').value = m.id;
+  document.getElementById('nm-id').value = m.id;
+  document.getElementById('nm-id').disabled = true;
+  document.getElementById('nm-nom').value = m.nom || '';
+  document.getElementById('nm-type').value = m.type_machine || 'autre';
+  document.getElementById('nm-vitesse').value = m.vitesse_u_par_h || 50000;
+  document.getElementById('nm-quarts').value = (m.quarts_autorises||[]).join(',');
+  document.getElementById('nm-setup').value = m.setup_defaut_min || 30;
+  document.getElementById('nm-arret').checked = !!m.arret_inter_quart;
+  document.getElementById('new-machine-modal').classList.add('open');
+}
+
+async function saveNewMachine() {
+  const editId = document.getElementById('nm-edit-id').value;
+  const id = document.getElementById('nm-id').value.trim();
+  const nom = document.getElementById('nm-nom').value.trim();
+  if (!id || !nom) { toast('ID et Nom requis', 'warning'); return; }
+  const body = {
+    id, nom,
+    type_machine: document.getElementById('nm-type').value,
+    vitesse_production: parseFloat(document.getElementById('nm-vitesse').value),
+    quarts_autorises: document.getElementById('nm-quarts').value.split(',').map(s=>s.trim()).filter(Boolean),
+    arret_inter_quart: document.getElementById('nm-arret').checked,
+    setup_defaut_min: parseInt(document.getElementById('nm-setup').value) || 30,
+  };
+  try {
+    if (editId) {
+      await api('/parc/machines/' + editId, { method: 'PUT', body: JSON.stringify(body) });
+      toast('Machine ' + editId + ' modifiée', 'success');
+    } else {
+      await api('/parc/machines', { method: 'POST', body: JSON.stringify(body) });
+      toast('Machine ' + id + ' créée', 'success');
+    }
+    document.getElementById('new-machine-modal').classList.remove('open');
+    loadParamMachines(); loadMachines();
+  } catch(e) { toast('Erreur : ' + e.message, 'error'); }
+}
+
+async function deleteMachineParam(id) {
+  if (!confirm('Supprimer la machine ' + id + ' ?\nAttention : les gammes qui l\'utilisent seront impactées.')) return;
+  try {
+    await api('/parc/machines/' + id, { method: 'DELETE' });
+    toast('Machine ' + id + ' supprimée', 'success');
+    loadParamMachines(); loadMachines();
+  } catch(e) { toast('Erreur : ' + e.message, 'error'); }
+}
+
+// ── Param Gammes ─────────────────────────────────────────
+let editingGammeOps = [];
+
+async function loadParamGammes() {
+  const el = document.getElementById('gammes-list');
+  el.innerHTML = '<div class="loading">Chargement...</div>';
+  try {
+    const data = await api('/parc/gammes');
+    const gammes = Array.isArray(data) ? data : (data.gammes || []);
+    if (!gammes.length) { el.innerHTML = '<div class="empty">Aucune gamme définie</div>'; return; }
+    el.innerHTML = gammes.map(g => {
+      const enc = encodeURIComponent(JSON.stringify(g));
+      const opsRows = (g.operations||[]).map(op => `
+        <tr>
+          <td style="padding:5px 8px" class="mono">OP${op.numero}</td>
+          <td style="padding:5px 8px">${op.nom}</td>
+          <td style="padding:5px 8px"><span class="badge badge-neutral">${op.type_op||op.type||"—"}</span></td>
+          <td style="padding:5px 8px;font-size:11px;font-family:monospace">${(op.machines_compatibles||op.machines||[]).join(', ')}</td>
+          <td style="padding:5px 8px" class="mono">${op.temps_unitaire_base_min||op.temps_min||0}</td>
+          <td style="padding:5px 8px;text-align:center">${op.parallelisme_autorise ? '✓' : '—'}</td>
+        </tr>`).join('');
+      return `<div class="card" style="margin-bottom:12px">
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:14px 16px;border-bottom:1px solid var(--border)">
+          <div>
+            <span class="mono" style="font-weight:600;font-size:14px">${g.id}</span>
+            <span style="margin-left:10px;color:var(--dim);font-size:13px">${g.nom_produit||g.produit||''}</span>
+            <span class="badge badge-neutral" style="margin-left:8px">v${g.version||'1.0'}</span>
+            <span class="badge badge-primary" style="margin-left:6px">${(g.operations||[]).length} ops</span>
+          </div>
+          <div style="display:flex;gap:6px">
+            <button class="btn btn-ghost btn-sm" onclick="openEditGammeModal(JSON.parse(decodeURIComponent('${enc}')))">✎ Modifier</button>
+            <button class="btn btn-ghost btn-sm" style="color:var(--danger)" onclick="deleteGamme('${g.id}')">✕</button>
+          </div>
+        </div>
+        <div style="padding:10px 16px;overflow-x:auto">
+          <table style="width:100%">
+            <thead><tr>
+              <th style="background:none;padding:6px 8px;font-size:11px">N°</th>
+              <th style="background:none;padding:6px 8px;font-size:11px">Opération</th>
+              <th style="background:none;padding:6px 8px;font-size:11px">Type</th>
+              <th style="background:none;padding:6px 8px;font-size:11px">Machines compatibles</th>
+              <th style="background:none;padding:6px 8px;font-size:11px">Tps base (min)</th>
+              <th style="background:none;padding:6px 8px;font-size:11px">Parallelisme</th>
+            </tr></thead>
+            <tbody>${opsRows || '<tr><td colspan="6" style="text-align:center;color:var(--dim);padding:8px">Aucune opération</td></tr>'}</tbody>
+          </table>
+        </div>
+      </div>`;
+    }).join('');
+  } catch(e) { el.innerHTML = '<div class="empty">Erreur : ' + e.message + '</div>'; }
+}
+
+function openNewGammeModal() {
+  document.getElementById('gamme-modal-title').textContent = 'Nouvelle gamme';
+  document.getElementById('gm-edit-id').value = '';
+  document.getElementById('gm-id').value = '';
+  document.getElementById('gm-id').disabled = false;
+  document.getElementById('gm-produit').value = '';
+  document.getElementById('gm-version').value = '1.0';
+  editingGammeOps = [];
+  renderOps();
+  document.getElementById('gamme-modal').classList.add('open');
+}
+
+function openEditGammeModal(g) {
+  document.getElementById('gamme-modal-title').textContent = 'Modifier ' + g.id;
+  document.getElementById('gm-edit-id').value = g.id;
+  document.getElementById('gm-id').value = g.id;
+  document.getElementById('gm-id').disabled = true;
+  document.getElementById('gm-produit').value = g.nom_produit || g.produit || '';
+  document.getElementById('gm-version').value = g.version || '1.0';
+  editingGammeOps = (g.operations||[]).map(function(op) { return {
+    numero: op.numero,
+    nom: op.nom,
+    type_op: op.type_op || op.type || 'autre',
+    machines_compatibles: op.machines_compatibles || op.machines || [],
+    temps_unitaire_base_min: op.temps_unitaire_base_min || op.temps_min || 0,
+    parallelisme_autorise: op.parallelisme_autorise !== undefined ? op.parallelisme_autorise : (op.parallelisme || false),
+    bloquante: true,
+  }; });
+  renderOps();
+  document.getElementById('gamme-modal').classList.add('open');
+}
+
+function closeGammeModal() { document.getElementById('gamme-modal').classList.remove('open'); }
+
+function addOperation() {
+  const nextNum = editingGammeOps.length > 0
+    ? Math.max.apply(null, editingGammeOps.map(o => o.numero)) + 10 : 10;
+  editingGammeOps.push({ numero: nextNum, nom: '', type_op: 'autre',
+    machines_compatibles: [], temps_unitaire_base_min: 0,
+    parallelisme_autorise: false, bloquante: true });
+  renderOps();
+}
+
+function removeOp(idx) { editingGammeOps.splice(idx, 1); renderOps(); }
+
+function moveOp(idx, dir) {
+  const newIdx = idx + dir;
+  if (newIdx < 0 || newIdx >= editingGammeOps.length) return;
+  const tmp = editingGammeOps[idx];
+  editingGammeOps[idx] = editingGammeOps[newIdx];
+  editingGammeOps[newIdx] = tmp;
+  editingGammeOps.forEach((op, i) => op.numero = (i + 1) * 10);
+  renderOps();
+}
+
+function renderOps() {
+  const TYPES = [
+    ['usinage','Usinage'],['assemblage','Assemblage'],['controle','Contrôle'],
+    ['traitement_surface','Traitement surface'],['conditionnement','Conditionnement'],
+    ['impression_helio','Impression hélio'],['impression_offset','Impression offset'],
+    ['refente','Refente'],['extrusion','Extrusion'],['autre','Autre']
+  ];
+  const opsList = document.getElementById('ops-list');
+  if (!editingGammeOps.length) {
+    opsList.innerHTML = '<div style="color:var(--dim);font-size:13px;text-align:center;padding:16px">Aucune opération — cliquez sur Ajouter opération</div>';
+    return;
+  }
+  opsList.innerHTML = editingGammeOps.map((op, i) => {
+    const typeOpts = TYPES.map(([v,l]) => `<option value="${v}"${op.type_op===v?' selected':''}>${l}</option>`).join('');
+    const machOpts = allMachinesForOps.map(mid =>
+      `<option value="${mid}"${(op.machines_compatibles||[]).includes(mid)?' selected':''}>${mid}</option>`
+    ).join('');
+    return `<div class="card" style="padding:12px 14px;margin-bottom:8px;background:#f8f9fc">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
+        <span style="font-weight:600;font-size:12px;color:var(--dim)">OP${op.numero}</span>
+        <div style="display:flex;gap:4px">
+          <button class="btn btn-ghost btn-sm" onclick="moveOp(${i},-1)"${i===0?' disabled':''}>↑</button>
+          <button class="btn btn-ghost btn-sm" onclick="moveOp(${i},1)"${i===editingGammeOps.length-1?' disabled':''}>↓</button>
+          <button class="btn btn-ghost btn-sm" style="color:var(--danger)" onclick="removeOp(${i})">✕</button>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group" style="margin-bottom:8px">
+          <label>Nom opération *</label>
+          <input type="text" value="${op.nom}" placeholder="Impression recto"
+            oninput="editingGammeOps[${i}].nom=this.value">
+        </div>
+        <div class="form-group" style="margin-bottom:8px">
+          <label>Type</label>
+          <select onchange="editingGammeOps[${i}].type_op=this.value">${typeOpts}</select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group" style="margin-bottom:0">
+          <label>Machines compatibles * (Ctrl+clic)</label>
+          <select multiple style="height:80px"
+            onchange="editingGammeOps[${i}].machines_compatibles=Array.from(this.selectedOptions).map(o=>o.value)">
+            ${machOpts}
+          </select>
+        </div>
+        <div>
+          <div class="form-group" style="margin-bottom:8px">
+            <label>Tps unitaire base (min)</label>
+            <input type="number" value="${op.temps_unitaire_base_min||op.temps_min||0}" min="0" step="0.1"
+              oninput="editingGammeOps[${i}].temps_unitaire_base_min=parseFloat(this.value)||0">
+          </div>
+          <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:12px">
+            <input type="checkbox" ${op.parallelisme_autorise?'checked':''}
+              onchange="editingGammeOps[${i}].parallelisme_autorise=this.checked">
+            Parallélisme autorisé
+          </label>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+async function saveGamme() {
+  const editId = document.getElementById('gm-edit-id').value;
+  const id = document.getElementById('gm-id').value.trim();
+  const produit = document.getElementById('gm-produit').value.trim();
+  if (!id || !produit) { toast('ID et nom produit requis', 'warning'); return; }
+  const bad = editingGammeOps.filter(op => !op.nom || !(op.machines_compatibles||[]).length);
+  if (bad.length) { toast('Chaque opération doit avoir un nom et au moins une machine', 'warning'); return; }
+  const body = {
+    id, nom_produit: produit,
+    version: document.getElementById('gm-version').value || '1.0',
+    operations: editingGammeOps.map(op => ({
+      numero: op.numero, nom: op.nom, type_op: op.type_op || 'autre',
+      machines_compatibles: op.machines_compatibles || [],
+      temps_unitaire_base_min: op.temps_unitaire_base_min || 0,
+      parallelisme_autorise: !!op.parallelisme_autorise, bloquante: true,
+    })),
+  };
+  try {
+    if (editId) {
+      await api('/parc/gammes/' + editId, { method: 'PUT', body: JSON.stringify(body) });
+      toast('Gamme ' + editId + ' modifiée', 'success');
+    } else {
+      await api('/parc/gammes', { method: 'POST', body: JSON.stringify(body) });
+      toast('Gamme ' + id + ' créée', 'success');
+    }
+    closeGammeModal();
+    loadParamGammes();
+    loadGammes();
+  } catch(e) { toast('Erreur : ' + e.message, 'error'); }
+}
+
+async function deleteGamme(id) {
+  if (!confirm('Supprimer la gamme ' + id + ' ?\nLes OF utilisant cette gamme ne pourront plus être planifiés.')) return;
+  try {
+    await api('/parc/gammes/' + id, { method: 'DELETE' });
+    toast('Gamme ' + id + ' supprimée', 'success');
+    loadParamGammes();
+  } catch(e) { toast('Erreur : ' + e.message, 'error'); }
+}
+</script>
+<script>
+// ═══════════════════════════════════════════════════════════
+//  IMPORT CSV
+// ═══════════════════════════════════════════════════════════
+
+// Format definitions
+const CSV_FORMATS = {
+  machines: {
+    columns: ['id','nom','type_machine','vitesse_production','quarts_autorises','arret_inter_quart','setup_defaut_min'],
+    required: ['id','nom','vitesse_production'],
+    description: `<div style="font-family:monospace;font-size:11px;line-height:1.8">
+      <b>Colonnes :</b> id, nom, type_machine, vitesse_production, quarts_autorises, arret_inter_quart, setup_defaut_min<br>
+      <b>Exemple :</b><br>
+      <code style="background:#eef;padding:4px 8px;border-radius:4px;display:inline-block;margin-top:4px">
+        id,nom,type_machine,vitesse_production,quarts_autorises,arret_inter_quart,setup_defaut_min<br>
+        HELIO-C,Hélio AZJ C,impression_helio,56000,"MATIN,APREM,NUIT",false,90<br>
+        TABLE-6,Table manuelle 6,operations_manuelles,200,MATIN,false,15
+      </code><br><br>
+      <b>Notes :</b> quarts_autorises = MATIN/APREM/NUIT séparés par des virgules (entre guillemets si virgule dans CSV).
+      arret_inter_quart = true/false.
+    </div>`,
+    sample: `id,nom,type_machine,vitesse_production,quarts_autorises,arret_inter_quart,setup_defaut_min\nHELIO-C,Hélio AZJ C,impression_helio,56000,"MATIN,APREM,NUIT",false,90\nOFFSET-106,Offset 106cm,impression_offset,12000,"MATIN,APREM",false,120\nTABLE-6,Table manuelle 6,operations_manuelles,200,MATIN,false,15\nEXTRU-02,Extrudeuse 2,extrusion,8000,"MATIN,APREM,NUIT",true,45`,
+    filename: 'modele_machines.csv',
+  },
+  gammes: {
+    columns: ['gamme_id','gamme_nom','gamme_version','op_numero','op_nom','op_type','op_machines','op_temps_min','op_parallelisme'],
+    required: ['gamme_id','gamme_nom','op_nom','op_machines'],
+    description: `<div style="font-family:monospace;font-size:11px;line-height:1.8">
+      <b>Colonnes :</b> gamme_id, gamme_nom, gamme_version, op_numero, op_nom, op_type, op_machines, op_temps_min, op_parallelisme<br>
+      <b>1 ligne = 1 opération.</b> Répétez gamme_id pour chaque opération d'une même gamme.<br>
+      <b>Exemple :</b><br>
+      <code style="background:#eef;padding:4px 8px;border-radius:4px;display:inline-block;margin-top:4px">
+        gamme_id,gamme_nom,gamme_version,op_numero,op_nom,op_type,op_machines,op_temps_min,op_parallelisme<br>
+        GAMME-001,Boîte pliante 200ml,1.0,10,Impression recto,impression_helio,"HELIO-A,HELIO-B",0,false<br>
+        GAMME-001,Boîte pliante 200ml,1.0,20,Refente,refente,"REFT-ZQ,REFT-FQ13",0,false<br>
+        GAMME-002,Sachet kraft,1.0,10,Découpe,decoupe_emporte_piece,DECOUPE-01,0,false
+      </code><br><br>
+      <b>Notes :</b> op_machines = IDs séparés par des virgules (entre guillemets si virgule dans CSV).
+    </div>`,
+    sample: `gamme_id,gamme_nom,gamme_version,op_numero,op_nom,op_type,op_machines,op_temps_min,op_parallelisme\nGAMME-CSV-001,Boîte pliante 200ml,1.0,10,Impression recto,impression_helio,"HELIO-A,HELIO-B",0,false\nGAMME-CSV-001,Boîte pliante 200ml,1.0,20,Refente,refente,"REFT-ZQ,REFT-FQ13",0,false\nGAMME-CSV-001,Boîte pliante 200ml,1.0,30,Découpe,decoupe_emporte_piece,"DECOUPE-01,DECOUPE-02",0,true\nGAMME-CSV-002,Sachet kraft,1.0,10,Extrusion,extrusion,EXTRU-01,0,false\nGAMME-CSV-002,Sachet kraft,1.0,20,Découpe,decoupe_emporte_piece,DECOUPE-01,0,false`,
+    filename: 'modele_gammes.csv',
+  }
+};
+
+let importType = 'machines';
+let importRawText = '';
+let importParsed = [];   // rows validées
+let importErrors = [];   // erreurs de parsing
+
+function openImportModal(type) {
+  importType = type;
+  importRawText = '';
+  importParsed = [];
+  importErrors = [];
+  const fmt = CSV_FORMATS[type];
+  document.getElementById('import-modal-title').textContent =
+    'Import CSV — ' + (type === 'machines' ? 'Machines' : 'Gammes');
+  document.getElementById('import-format-detail').innerHTML = fmt.description;
+  document.getElementById('import-preview').style.display = 'none';
+  document.getElementById('btn-do-import').disabled = true;
+  document.getElementById('import-valid-count').textContent = '0';
+  document.getElementById('csv-file-input').value = '';
+  document.getElementById('drop-zone').style.borderColor = 'var(--border)';
+  document.getElementById('drop-zone').style.background = '';
+  document.getElementById('import-modal').classList.add('open');
+}
+
+function closeImportModal() {
+  document.getElementById('import-modal').classList.remove('open');
+}
+
+function handleDrop(e) {
+  e.preventDefault();
+  document.getElementById('drop-zone').style.borderColor = 'var(--border)';
+  document.getElementById('drop-zone').style.background = '';
+  const file = e.dataTransfer.files[0];
+  if (file) readCSVFile(file);
+}
+
+function handleFileSelect(e) {
+  const file = e.target.files[0];
+  if (file) readCSVFile(file);
+}
+
+function readCSVFile(file) {
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    importRawText = e.target.result;
+    document.getElementById('drop-zone').style.borderColor = 'var(--success)';
+    document.getElementById('drop-zone').innerHTML =
+      `<div style="font-size:24px;margin-bottom:8px">✓</div>
+       <div style="font-weight:600;color:var(--success)">${file.name}</div>
+       <div style="color:var(--dim);font-size:12px">${(file.size/1024).toFixed(1)} Ko — cliquez pour changer</div>
+       <input type="file" id="csv-file-input" accept=".csv,.txt" style="display:none" onchange="handleFileSelect(event)">`;
+    parseAndPreview();
+  };
+  reader.readAsText(file, 'UTF-8');
+}
+
+function getSep() {
+  const v = document.querySelector('input[name="sep"]:checked')?.value || ',';
+  return v === '\\t' ? '\t' : v;
+}
+
+function reparseCSV() {
+  if (importRawText) parseAndPreview();
+}
+
+function clearImport() {
+  importRawText = '';
+  importParsed = [];
+  importErrors = [];
+  document.getElementById('import-preview').style.display = 'none';
+  document.getElementById('btn-do-import').disabled = true;
+  document.getElementById('csv-file-input').value = '';
+  document.getElementById('drop-zone').style.borderColor = 'var(--border)';
+  document.getElementById('drop-zone').style.background = '';
+  document.getElementById('drop-zone').innerHTML = `
+    <div style="font-size:32px;margin-bottom:10px">📂</div>
+    <div style="font-weight:600;margin-bottom:4px">Glissez votre fichier CSV ici</div>
+    <div style="color:var(--dim);font-size:13px">ou cliquez pour sélectionner</div>
+    <input type="file" id="csv-file-input" accept=".csv,.txt" style="display:none" onchange="handleFileSelect(event)">`;
+}
+
+// ── Parser CSV robuste (gère les guillemets) ────────────────
+function parseCSVLine(line, sep) {
+  const result = [];
+  let cur = '', inQuote = false;
+  for (let i = 0; i < line.length; i++) {
+    const c = line[i];
+    if (c === '"') {
+      if (inQuote && line[i+1] === '"') { cur += '"'; i++; }
+      else inQuote = !inQuote;
+    } else if (c === sep && !inQuote) {
+      result.push(cur.trim()); cur = '';
+    } else {
+      cur += c;
+    }
+  }
+  result.push(cur.trim());
+  return result;
+}
+
+function parseAndPreview() {
+  const sep = getSep();
+  const lines = importRawText.split(/\r?\n/).filter(l => l.trim());
+  if (!lines.length) return;
+
+  const headers = parseCSVLine(lines[0], sep).map(h => h.toLowerCase().trim());
+  const fmt = CSV_FORMATS[importType];
+  importParsed = [];
+  importErrors = [];
+
+  // Vérifier colonnes requises
+  const missing = fmt.required.filter(c => !headers.includes(c));
+  if (missing.length) {
+    importErrors.push(`Colonnes manquantes : ${missing.join(', ')}`);
+    renderPreview(headers, []);
+    return;
+  }
+
+  const dataLines = lines.slice(1).filter(l => l.trim());
+
+  if (importType === 'machines') {
+    dataLines.forEach((line, i) => {
+      const vals = parseCSVLine(line, sep);
+      const row = {};
+      headers.forEach((h, j) => row[h] = (vals[j] || '').trim());
+      const err = [];
+      if (!row.id) err.push('id manquant');
+      if (!row.nom) err.push('nom manquant');
+      const vit = parseFloat(row.vitesse_production);
+      if (isNaN(vit) || vit <= 0) err.push('vitesse_production invalide');
+      if (err.length) { importErrors.push(`Ligne ${i+2} : ${err.join(', ')}`); row._error = err.join(', '); }
+      else {
+        row._parsed = {
+          id: row.id,
+          nom: row.nom,
+          type_machine: row.type_machine || 'autre',
+          vitesse_production: vit,
+          quarts_autorises: row.quarts_autorises
+            ? row.quarts_autorises.split(',').map(s=>s.trim()).filter(Boolean)
+            : ['MATIN','APREM','NUIT'],
+          arret_inter_quart: row.arret_inter_quart === 'true' || row.arret_inter_quart === '1',
+          setup_defaut_min: parseInt(row.setup_defaut_min) || 30,
+        };
+      }
+      importParsed.push(row);
+    });
+  } else {
+    // Gammes : regrouper par gamme_id
+    const gammeMap = new Map();
+    dataLines.forEach((line, i) => {
+      const vals = parseCSVLine(line, sep);
+      const row = {};
+      headers.forEach((h, j) => row[h] = (vals[j] || '').trim());
+      const err = [];
+      if (!row.gamme_id) err.push('gamme_id manquant');
+      if (!row.op_nom) err.push('op_nom manquant');
+      const machines = row.op_machines
+        ? row.op_machines.split(',').map(s=>s.trim()).filter(Boolean) : [];
+      if (!machines.length) err.push('op_machines manquant');
+      if (err.length) { importErrors.push(`Ligne ${i+2} : ${err.join(', ')}`); row._error = err.join(', '); importParsed.push(row); return; }
+
+      if (!gammeMap.has(row.gamme_id)) {
+        gammeMap.set(row.gamme_id, {
+          id: row.gamme_id,
+          nom_produit: row.gamme_nom || row.gamme_id,
+          version: row.gamme_version || '1.0',
+          operations: [],
+        });
+      }
+      const opNum = parseInt(row.op_numero) || (gammeMap.get(row.gamme_id).operations.length + 1) * 10;
+      gammeMap.get(row.gamme_id).operations.push({
+        numero: opNum, nom: row.op_nom,
+        type_op: row.op_type || 'autre',
+        machines_compatibles: machines,
+        temps_unitaire_base_min: parseFloat(row.op_temps_min) || 0,
+        parallelisme_autorise: row.op_parallelisme === 'true' || row.op_parallelisme === '1',
+        bloquante: true,
+      });
+      row._gamme_id = row.gamme_id;
+      importParsed.push(row);
+    });
+    // Stocker les gammes assemblées dans importParsed en méta
+    importParsed._gammes = Array.from(gammeMap.values());
+  }
+
+  renderPreview(headers, importParsed);
+}
+
+function renderPreview(headers, rows) {
+  document.getElementById('import-preview').style.display = '';
+  const validRows = rows.filter(r => !r._error);
+  const nbValid  = importType === 'gammes'
+    ? (importParsed._gammes || []).length
+    : validRows.length;
+  const nbErrors = importErrors.length;
+
+  document.getElementById('preview-count').textContent = nbValid;
+  document.getElementById('preview-errors').textContent = nbErrors + ' erreur(s)';
+  document.getElementById('import-valid-count').textContent = nbValid;
+  document.getElementById('btn-do-import').disabled = nbValid === 0;
+
+  // Table
+  const thead = document.getElementById('preview-thead');
+  const tbody = document.getElementById('preview-tbody');
+  const displayCols = headers.slice(0, 8);
+
+  thead.innerHTML = `<tr>${displayCols.map(h =>
+    `<th style="background:#f8f9fc;padding:6px 10px;font-size:11px;white-space:nowrap">${h}</th>`
+  ).join('')}<th style="background:#f8f9fc;padding:6px 10px;font-size:11px">Statut</th></tr>`;
+
+  const displayRows = rows.slice(0, 50);
+  tbody.innerHTML = displayRows.map(row => {
+    const cells = displayCols.map(h =>
+      `<td style="padding:5px 10px;font-size:11px;font-family:monospace;white-space:nowrap;max-width:140px;overflow:hidden;text-overflow:ellipsis" title="${row[h]||''}">${row[h]||''}</td>`
+    ).join('');
+    const statusCell = row._error
+      ? `<td style="padding:5px 10px;font-size:11px;color:var(--danger)">✕ ${row._error}</td>`
+      : `<td style="padding:5px 10px;font-size:11px;color:var(--success)">✓ OK</td>`;
+    return `<tr style="${row._error?'background:#fff5f5':''}">${cells}${statusCell}</tr>`;
+  }).join('');
+
+  if (rows.length > 50) {
+    tbody.innerHTML += `<tr><td colspan="${displayCols.length+1}" style="text-align:center;color:var(--dim);padding:8px;font-size:12px">... et ${rows.length-50} lignes supplémentaires</td></tr>`;
+  }
+
+  // Erreurs
+  const errEl = document.getElementById('import-error-list');
+  if (importErrors.length) {
+    errEl.innerHTML = `<div style="background:var(--danger-bg);border:1px solid #fecaca;border-radius:8px;padding:10px 14px;font-size:12px">
+      <div style="font-weight:600;color:var(--danger);margin-bottom:6px">⚠ ${importErrors.length} erreur(s) ignorées :</div>
+      ${importErrors.slice(0,10).map(e => `<div style="color:var(--danger);line-height:1.8">• ${e}</div>`).join('')}
+      ${importErrors.length > 10 ? `<div style="color:var(--dim)">... et ${importErrors.length-10} autres</div>` : ''}
+    </div>`;
+  } else {
+    errEl.innerHTML = '';
+  }
+
+  // Pour gammes, afficher résumé par gamme
+  if (importType === 'gammes' && importParsed._gammes) {
+    const g = importParsed._gammes;
+    const summaryEl = document.createElement('div');
+    summaryEl.style.cssText = 'margin-top:10px;font-size:12px;background:var(--success-bg);border:1px solid #bbf7d0;border-radius:8px;padding:10px 14px';
+    summaryEl.innerHTML = `<div style="font-weight:600;color:var(--success);margin-bottom:6px">✓ ${g.length} gamme(s) à importer :</div>
+      ${g.map(gm => `<div style="line-height:1.8">• <strong>${gm.id}</strong> — ${gm.nom_produit} (${gm.operations.length} ops)</div>`).join('')}`;
+    errEl.appendChild(summaryEl);
+  }
+}
+
+// ── Import effectif ─────────────────────────────────────────
+async function doImport() {
+  const btn = document.getElementById('btn-do-import');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span> Import en cours...';
+
+  let ok = 0, skip = 0, errors = [];
+
+  if (importType === 'machines') {
+    const validRows = importParsed.filter(r => !r._error && r._parsed);
+    for (const row of validRows) {
+      try {
+        await api('/parc/machines', { method: 'POST', body: JSON.stringify(row._parsed) });
+        ok++;
+      } catch(e) {
+        const msg = e.message || '';
+        if (msg.includes('existe')) skip++;
+        else errors.push(row._parsed.id + ' : ' + msg);
+      }
+    }
+    toast(`Import terminé : ${ok} créées, ${skip} déjà existantes${errors.length?' — '+errors.length+' erreurs':''}`,
+      errors.length ? 'warning' : 'success');
+    closeImportModal();
+    loadParamMachines(); loadMachines();
+
+  } else {
+    const gammes = importParsed._gammes || [];
+    for (const g of gammes) {
+      try {
+        await api('/parc/gammes', { method: 'POST', body: JSON.stringify(g) });
+        ok++;
+      } catch(e) {
+        const msg = e.message || '';
+        if (msg.includes('existe')) { skip++; }
+        else errors.push(g.id + ' : ' + msg);
+      }
+    }
+    toast(`Import terminé : ${ok} gammes créées, ${skip} déjà existantes${errors.length?' — '+errors.length+' erreurs':''}`,
+      errors.length ? 'warning' : 'success');
+    closeImportModal();
+    loadParamGammes(); loadGammes();
+  }
+
+  btn.disabled = false;
+  btn.innerHTML = '⬆ Importer (<span id="import-valid-count">0</span> lignes)';
+}
+
+// ── Télécharger modèle CSV ──────────────────────────────────
+function downloadSampleCSV(type) {
+  const fmt = CSV_FORMATS[type];
+  const blob = new Blob([fmt.sample], { type: 'text/csv;charset=utf-8;' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = fmt.filename;
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+</script>
+</body>
+</html>
