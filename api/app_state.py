@@ -1,7 +1,7 @@
 """
 api/state.py
 État global de l'application — singleton partagé entre tous les routers.
-Contient le parc, le dernier résultat de planning, et l'agent ARIA.
+Contient le parc, le dernier résultat de planning, et l'agent MIRA.
 """
 
 import threading

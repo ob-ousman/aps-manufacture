@@ -3,8 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<link rel="icon" type="image/png" href="/images/aps-aria.png">
-<title>APS — Planification de Production</title>
+<title>APS-MIRA — Planification de Production</title>
 <style>
   @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono&display=swap');
 
@@ -307,7 +306,7 @@
   .util-fill.warn { background: var(--warning); }
   .util-fill.hot  { background: var(--danger); }
 
-  /* ── Chat ARIA ────────────────────────────── */
+  /* ── Chat MIRA ────────────────────────────── */
   #chat-page { height: calc(100vh - 56px); display: none; flex-direction: column; }
   #chat-page.active { display: flex; }
   #chat-messages {
@@ -410,14 +409,14 @@
 
 <!-- ═══════════════ SIDEBAR ═══════════════ -->
 <div id="sidebar">
-  <div class="logo">APS <span>◈</span></div>
+  <div class="logo">APS-MIRA <span>◈</span></div>
   <nav>
     <a class="active" onclick="showPage('dashboard')"><span class="icon">◉</span> Dashboard</a>
     <a onclick="showPage('gantt')">   <span class="icon">▤</span> Planning / Gantt</a>
     <a onclick="showPage('of')">      <span class="icon">☰</span> Ordres de fabrication</a>
     <a onclick="showPage('machines')"><span class="icon">⚙</span> Machines</a>
     <a onclick="showPage('aleas')">   <span class="icon">⚡</span> Aléas</a>
-    <a onclick="showPage('aria')">    <span class="icon">◎</span> Agent ARIA</a>
+    <a onclick="showPage('aria')">    <span class="icon">◎</span> Agent MIRA</a>
     <a onclick="showPage('params')">  <span class="icon">⚙</span> Paramétrage</a>
     <a onclick="showPage('exports')"> <span class="icon">⬇</span> Export données</a>
   </nav>
@@ -646,11 +645,11 @@
     </div>
   </div>
 
-  <!-- ── ARIA ── -->
+  <!-- ── MIRA ── -->
   <div class="page" id="page-aria" id="chat-page">
     <div class="page-header" style="flex-shrink:0">
       <div>
-        <h1>ARIA <span class="badge badge-primary">Agent IA</span>
+        <h1>MIRA <span class="badge badge-primary">Agent IA</span>
           <span id="aria-provider-badge" class="badge" style="margin-left:8px;font-size:11px;background:var(--surface2);color:var(--dim)">…</span>
         </h1>
         <p class="page-sub">Analyse et recommandations en langage naturel</p>
@@ -676,7 +675,7 @@
       <div id="chat-messages">
         <div style="text-align:center;padding:40px;color:var(--dim)">
           <div style="font-size:40px;margin-bottom:12px">◎</div>
-          <div style="font-size:16px;font-weight:600;color:var(--text);margin-bottom:6px">Bonjour, je suis ARIA</div>
+          <div style="font-size:16px;font-weight:600;color:var(--text);margin-bottom:6px">Bonjour, je suis MIRA</div>
           <div style="font-size:13px">Posez-moi vos questions sur le planning de production.</div>
         </div>
       </div>
@@ -1163,10 +1162,10 @@ function connectWS() {
 }
 function handleWsEvent(event, data) {
   if (event === 'planning_done') {
-    const suffix = data.source === 'aria' ? ' (via ARIA)' : '';
+    const suffix = data.source === 'aria' ? ' (via MIRA)' : '';
     toast(`Planning terminé${suffix} — makespan ${data.makespan_h?.toFixed(1)}h`, 'success');
 
-    // Réactiver le bouton planning s'il existe (pas toujours présent si lancé via ARIA)
+    // Réactiver le bouton planning s'il existe (pas toujours présent si lancé via MIRA)
     const btnLancer = document.getElementById('btn-lancer');
     if (btnLancer) {
       btnLancer.disabled = false;
@@ -1179,7 +1178,7 @@ function handleWsEvent(event, data) {
     if (ganttPage?.classList.contains('active'))  setTimeout(loadGantt,     600);
     if (dashPage?.classList.contains('active'))   setTimeout(loadDashboard, 600);
 
-    // Si lancé depuis ARIA : invalider le cache Gantt pour forcer rechargement
+    // Si lancé depuis MIRA : invalider le cache Gantt pour forcer rechargement
     // au prochain clic, même si on n'est pas sur la page Gantt
     if (data.source === 'aria') ganttData = null;
   }
@@ -1944,7 +1943,7 @@ function showAleaTab(name, btn) {
 }
 
 // ═══════════════════════════════════════════════════════════
-//  ARIA
+//  MIRA
 // ═══════════════════════════════════════════════════════════
 
 async function loadAriaInfo() {
@@ -2075,7 +2074,7 @@ async function resetAria() {
   document.getElementById('chat-messages').innerHTML = `
     <div style="text-align:center;padding:40px;color:var(--dim)">
       <div style="font-size:40px;margin-bottom:12px">◎</div>
-      <div style="font-size:16px;font-weight:600;color:var(--text);margin-bottom:6px">Bonjour, je suis ARIA</div>
+      <div style="font-size:16px;font-weight:600;color:var(--text);margin-bottom:6px">Bonjour, je suis MIRA</div>
       <div style="font-size:13px">Posez-moi vos questions sur le planning de production.</div>
     </div>`;
 }

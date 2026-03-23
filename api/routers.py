@@ -1,6 +1,6 @@
 """
 api/routers.py
-Tous les routers FastAPI — parc, OF, planning, aléas, ARIA.
+Tous les routers FastAPI — parc, OF, planning, aléas, MIRA.
 """
 
 from __future__ import annotations
@@ -695,7 +695,7 @@ async def resoudre_alea(alea_id: str, request: Request):
 aria_router = APIRouter()
 
 
-@aria_router.post("/message", summary="Envoyer un message à ARIA",
+@aria_router.post("/message", summary="Envoyer un message à MIRA",
                   response_model=AriaMessageResponse)
 async def aria_message(body: AriaMessageRequest, request: Request):
     st = _state(request)
@@ -762,13 +762,13 @@ async def aria_message(body: AriaMessageRequest, request: Request):
     )
 
 
-@aria_router.get("/historique", summary="Historique de la conversation ARIA")
+@aria_router.get("/historique", summary="Historique de la conversation MIRA")
 def aria_historique(request: Request):
     st = _state(request)
     return {"historique": st.agent.historique}
 
 
-@aria_router.delete("/historique", summary="Réinitialiser la conversation ARIA")
+@aria_router.delete("/historique", summary="Réinitialiser la conversation MIRA")
 def aria_reset(request: Request):
     st = _state(request)
     st.agent.historique.clear()

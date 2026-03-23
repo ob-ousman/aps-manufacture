@@ -9,7 +9,7 @@ Usage :
     python demo_local.py 1        → solver heuristique
     python demo_local.py 2        → solver CP-SAT
     python demo_local.py 3        → scénario aléas
-    python demo_local.py 4        → agent ARIA (chat terminal)
+    python demo_local.py 4        → agent MIRA (chat terminal)
     python demo_local.py all      → tout enchaîner
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 """
@@ -208,7 +208,7 @@ def test_aleas():
 # ══════════════════════════════════════════════════════════════
 
 def test_aria():
-    titre("4 · Agent ARIA  (LLM conversationnel en terminal)")
+    titre("4 · Agent MIRA  (LLM conversationnel en terminal)")
     parc = charger_parc()
 
     from llm.agent import AgentPlanification
@@ -284,7 +284,7 @@ SCENARIOS = {
     "1": ("Solver Heuristique",       test_heuristique),
     "2": ("Solver CP-SAT",            test_cpsat),
     "3": ("Aléas (panne → recalcul)", test_aleas),
-    "4": ("Agent ARIA (interactif)",  test_aria),
+    "4": ("Agent MIRA (interactif)",  test_aria),
 }
 
 

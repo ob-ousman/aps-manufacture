@@ -34,7 +34,7 @@ Endpoints :
     POST   /aleas/panne                 déclarer panne
     POST   /aleas/maintenance           planifier maintenance
     DELETE /aleas/{id}                  résoudre / annuler
-    ── LLM (ARIA) ────────────────────────────────────────────
+    ── LLM (MIRA) ────────────────────────────────────────────
     POST   /aria/message                envoyer un message
     GET    /aria/historique             historique conversation
     DELETE /aria/historique             réinitialiser
@@ -50,7 +50,7 @@ from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect, Back
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from api.app_state   import AppState
+from api.app_state import AppState
 from api.routers import parc_router, of_router, planning_router, aleas_router, aria_router
 from api.ws      import ws_manager
 
@@ -59,8 +59,8 @@ from api.ws      import ws_manager
 # ══════════════════════════════════════════════════════════════
 
 app = FastAPI(
-    title="APS — Planificateur industriel",
-    description="API de planification de production pour parc imprimerie & emballage.",
+    title="APS-MIRA — Planificateur industriel",
+    description="APS-MIRA — API de planification de production industrielle.",
     version="1.0.0",
     docs_url="/docs",
     redoc_url="/redoc",
@@ -82,7 +82,7 @@ app.include_router(parc_router,     prefix="/parc",     tags=["Parc"])
 app.include_router(of_router,       prefix="/of",       tags=["Ordres de fabrication"])
 app.include_router(planning_router, prefix="/planning", tags=["Planning"])
 app.include_router(aleas_router,    prefix="/aleas",    tags=["Aléas"])
-app.include_router(aria_router,     prefix="/aria",     tags=["ARIA — Agent LLM"])
+app.include_router(aria_router,     prefix="/aria",     tags=["MIRA — Agent LLM"])
 
 
 # ── Health ────────────────────────────────────────────────────

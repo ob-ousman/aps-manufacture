@@ -32,7 +32,7 @@ if TYPE_CHECKING:
 # SYSTEM PROMPT
 # ══════════════════════════════════════════════════════════════
 
-SYSTEM_PROMPT = """Tu es ARIA (Advanced Resource & Intelligence Assistant), l'assistant IA d'un système de planification industrielle.
+SYSTEM_PROMPT = """Tu es MIRA (Manufacturing Intelligence & Resource Agent), l'assistante IA d'un système de planification industrielle.
 
 ## TON RÔLE
 Tu es l'intermédiaire entre les opérateurs de production et le moteur d'ordonnancement.
@@ -142,7 +142,7 @@ class AgentPlanification:
         Analyse un message en langage naturel.
         Retourne une ReponseIntention structurée et validée.
         """
-        print(f"\n  🤖 ARIA analyse : \"{message}\"")
+        print(f"\n  🤖 MIRA analyse : \"{message}\"")
 
         # Appel au LLM
         raw_response = self._appel_llm(message)
