@@ -58,7 +58,7 @@ def _ssl_context() -> ssl.SSLContext:
 
 # ── Modèles par défaut par provider ───────────────────────────────────────────
 DEFAULT_MODELS = {
-    "groq":      "llama-3.3-70b-versatile",
+    "groq":      "llama-3.1-8b-instant", # "llama-3.3-70b-versatile",
     "anthropic": "claude-sonnet-4-20250514",
     "ollama":    "llama3.2",
 }

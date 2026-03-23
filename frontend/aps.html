@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>APS-MIRA — Planification de Production</title>
+<link rel="icon" type="image/png" href="favicon.png">
 <style>
   @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono&display=swap');
 
@@ -47,7 +48,7 @@
     flex-shrink: 0;
   }
   #sidebar .logo {
-    padding: 24px 20px 20px;
+    padding: 10px 12px 5px;
     font-size: 18px;
     font-weight: 600;
     color: #fff;
@@ -307,8 +308,8 @@
   .util-fill.hot  { background: var(--danger); }
 
   /* ── Chat MIRA ────────────────────────────── */
-  #chat-page { height: calc(100vh - 56px); display: none; flex-direction: column; }
-  #chat-page.active { display: flex; }
+  #page-aria { height: calc(100vh - 56px); display: none; flex-direction: column; }
+  #page-aria.active { display: flex; }
   #chat-messages {
     flex: 1; overflow-y: auto; padding: 20px;
     display: flex; flex-direction: column; gap: 14px;
@@ -409,7 +410,9 @@
 
 <!-- ═══════════════ SIDEBAR ═══════════════ -->
 <div id="sidebar">
-  <div class="logo">APS-MIRA <span>◈</span></div>
+  <div class="logo">
+    <img id="logo-img" src="logo-light.png" alt="APS-MIRA" style="height:50px;object-fit:contain;">
+  </div>
   <nav>
     <a class="active" onclick="showPage('dashboard')"><span class="icon">◉</span> Dashboard</a>
     <a onclick="showPage('gantt')">   <span class="icon">▤</span> Planning / Gantt</a>
@@ -646,13 +649,13 @@
   </div>
 
   <!-- ── MIRA ── -->
-  <div class="page" id="page-aria" id="chat-page">
+  <div class="page" id="page-aria">
     <div class="page-header" style="flex-shrink:0">
       <div>
         <h1>MIRA <span class="badge badge-primary">Agent IA</span>
           <span id="aria-provider-badge" class="badge" style="margin-left:8px;font-size:11px;background:var(--surface2);color:var(--dim)">…</span>
         </h1>
-        <p class="page-sub">Analyse et recommandations en langage naturel</p>
+        <p class="page-sub">Manufacturing Intelligence & Resource Agent</p>
       </div>
       <div style="display:flex;gap:8px;align-items:center">
         <select id="aria-provider-select" class="input" style="font-size:12px;padding:4px 8px;height:30px;width:auto"
