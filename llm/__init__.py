@@ -6,7 +6,11 @@ les opérateurs et le système de planification.
 """
 
 from .agent import AgentPlanification
+from .client import LLMClient, detect_provider, DEFAULT_MODELS
 
 __all__ = [
     "AgentPlanification",
+    "LLMClient",
+    "detect_provider",
+    "DEFAULT_MODELS",
 ]

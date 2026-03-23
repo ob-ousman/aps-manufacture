@@ -649,10 +649,20 @@
   <div class="page" id="page-aria" id="chat-page">
     <div class="page-header" style="flex-shrink:0">
       <div>
-        <h1>ARIA <span class="badge badge-primary">Agent IA</span></h1>
+        <h1>ARIA <span class="badge badge-primary">Agent IA</span>
+          <span id="aria-provider-badge" class="badge" style="margin-left:8px;font-size:11px;background:var(--surface2);color:var(--dim)">…</span>
+        </h1>
         <p class="page-sub">Analyse et recommandations en langage naturel</p>
       </div>
-      <button class="btn btn-ghost btn-sm" onclick="resetAria()">✕ Effacer</button>
+      <div style="display:flex;gap:8px;align-items:center">
+        <select id="aria-provider-select" class="input" style="font-size:12px;padding:4px 8px;height:30px;width:auto"
+          onchange="changeAriaProvider(this.value)" title="Changer de provider LLM">
+          <option value="groq">⚡ Groq (LLaMA)</option>
+          <option value="anthropic">🧠 Anthropic (Claude)</option>
+          <option value="ollama">🏠 Ollama (local)</option>
+        </select>
+        <button class="btn btn-ghost btn-sm" onclick="resetAria()">✕ Effacer</button>
+      </div>
     </div>
     <div class="suggestions">
       <button class="sug-pill" onclick="ariaSend('Quel est le goulot d\'étranglement ?')">Goulot d'étranglement ?</button>
@@ -1090,7 +1100,7 @@ function showPage(id) {
   const links = document.querySelectorAll('#sidebar nav a');
   const idx = ['dashboard','gantt','of','machines','aleas','aria','params','exports'].indexOf(id);
   if (idx >= 0) links[idx].classList.add('active');
-  const loaders = { dashboard: loadDashboard, gantt: loadGantt, of: loadOf, machines: loadMachines, aleas: loadAleas, params: loadParams, exports: loadExports };
+  const loaders = { dashboard: loadDashboard, gantt: loadGantt, of: loadOf, machines: loadMachines, aleas: loadAleas, aria: loadAriaInfo, params: loadParams, exports: loadExports };
   if (loaders[id]) loaders[id]();
 }
 
@@ -1922,6 +1932,42 @@ function showAleaTab(name, btn) {
 // ═══════════════════════════════════════════════════════════
 //  ARIA
 // ═══════════════════════════════════════════════════════════
+
+async function loadAriaInfo() {
+  try {
+    const info = await api('/aria/info');
+    const badge = document.getElementById('aria-provider-badge');
+    const sel   = document.getElementById('aria-provider-select');
+    if (badge) {
+      const icons = { groq: '⚡', anthropic: '🧠', ollama: '🏠', mock: '🔧' };
+      const icon  = icons[info.provider] || '🤖';
+      badge.textContent = `${icon} ${info.provider.toUpperCase()} / ${info.model}`;
+      badge.style.background = info.provider === 'groq' ? '#f0fdf4' :
+                                info.provider === 'anthropic' ? '#eff6ff' :
+                                info.provider === 'ollama' ? '#fefce8' : '#f3f4f6';
+      badge.style.color = info.provider === 'mock' ? 'var(--warning)' : 'var(--text)';
+    }
+    if (sel) sel.value = info.provider;
+  } catch(_) {}
+}
+
+async function changeAriaProvider(provider) {
+  try {
+    const r = await api(`/aria/config?provider=${provider}`, { method: 'PUT' });
+    toast(`Provider changé → ${r.provider} / ${r.model}`, 'success');
+    await loadAriaInfo();
+    // Message système dans le chat
+    const area = document.getElementById('chat-messages');
+    const div = document.createElement('div');
+    div.style = 'text-align:center;padding:8px;color:var(--dim);font-size:12px';
+    div.textContent = `── Provider changé : ${r.provider.toUpperCase()} / ${r.model} ──`;
+    area.appendChild(div);
+    area.scrollTop = area.scrollHeight;
+  } catch(e) {
+    toast('Erreur changement provider : ' + e.message, 'error');
+  }
+}
+
 async function ariaSend(text) {
   const input = document.getElementById('chat-input');
   const msg   = text || input.value.trim();
@@ -1934,10 +1980,35 @@ async function ariaSend(text) {
   try {
     const r = await api('/aria/message', { method: 'POST', body: JSON.stringify({ message: msg, auto_executer: true }) });
     removeThinking(thinkingId);
-    appendMsg('aria', r.reponse || JSON.stringify(r));
+
+    // Message principal de l'agent
+    let txt = r.message_utilisateur || '(pas de réponse)';
+
+    // Avertissements et suggestions
+    if (r.avertissements?.length) txt += '\n\n⚠️ ' + r.avertissements.join('\n⚠️ ');
+    if (r.suggestions?.length)    txt += '\n\n💡 ' + r.suggestions.join('\n💡 ');
+    if (r.erreurs?.length)        txt += '\n\n❌ ' + r.erreurs.join('\n❌ ');
+
+    // Résultat d'action exécutée
+    if (r.action_executee && r.resultat_action) {
+      const res = r.resultat_action;
+      if (res.makespan_h)   txt += `\n\n📊 Makespan : **${res.makespan_h}h** — ${res.of_en_retard ?? 0} OF en retard`;
+      if (res.of_id)        txt += `\n📋 OF créé : **${res.of_id}**`;
+      if (res.avertissements?.length) txt += '\n' + res.avertissements.join('\n');
+    }
+
+    // Confirmation requise
+    if (r.necessite_confirmation) txt += `\n\n❓ **${r.message_confirmation}**`;
+
+    appendMsg('aria', txt);
+
+    // Rafraîchir les données si une action a été exécutée
+    if (r.action_executee) {
+      setTimeout(() => { loadDashboard(); loadGantt(); }, 800);
+    }
   } catch (e) {
     removeThinking(thinkingId);
-    appendMsg('aria', '⚠ ' + e.message + '\n\nVérifiez que le backend est démarré et qu\'une clé Anthropic est configurée (ANTHROPIC_API_KEY).');
+    appendMsg('aria', '⚠ ' + e.message + '\n\nVérifiez que le backend est démarré et qu\'une clé LLM est configurée (GROQ_API_KEY, ANTHROPIC_API_KEY, ou Ollama local).');
   }
 }
 
@@ -1971,7 +2042,7 @@ function removeThinking(id) {
 }
 
 async function resetAria() {
-  try { await api('/aria/reset', { method: 'POST' }); } catch(_) {}
+  try { await api('/aria/historique', { method: 'DELETE' }); } catch(_) {}
   document.getElementById('chat-messages').innerHTML = `
     <div style="text-align:center;padding:40px;color:var(--dim)">
       <div style="font-size:40px;margin-bottom:12px">◎</div>

@@ -104,7 +104,7 @@ def _ser_alea(a) -> AleaResponse:
         fin_estimee=a.fin_estimee,
         duree_estimee_min=a.duree_estimee_min,
         description=a.description or "",
-        resolu=a.resolu,
+        resolu=a.est_resolu,
     )
 
 
@@ -748,3 +748,68 @@ def aria_reset(request: Request):
     st = _state(request)
     st.agent.historique.clear()
     return {"message": "Historique effacé."}
+
+@aria_router.get("/info", summary="Informations sur le provider LLM actif")
+def aria_info(request: Request):
+    st = _state(request)
+    from llm.client import DEFAULT_MODELS, detect_provider
+    client = st.agent._client
+    return {
+        "provider":           client.provider,
+        "model":              client.model,
+        "providers_disponibles": {
+            "groq":      {
+                "configuré": bool(__import__("os").environ.get("GROQ_API_KEY")),
+                "modele_defaut": DEFAULT_MODELS["groq"],
+                "description": "Groq Cloud — LLaMA ultra-rapide (défaut recommandé)",
+            },
+            "anthropic": {
+                "configuré": bool(__import__("os").environ.get("ANTHROPIC_API_KEY")),
+                "modele_defaut": DEFAULT_MODELS["anthropic"],
+                "description": "Anthropic Claude — très bon raisonnement",
+            },
+            "ollama": {
+                "configuré": client.provider == "ollama",
+                "modele_defaut": DEFAULT_MODELS["ollama"],
+                "description": "Ollama local — 100% privé, sans clé API",
+            },
+        },
+        "config_env": {
+            "LLM_PROVIDER":      __import__("os").environ.get("LLM_PROVIDER", "(auto)"),
+            "OLLAMA_BASE_URL":   __import__("os").environ.get("OLLAMA_BASE_URL", "http://localhost:11434"),
+        },
+    }
+
+
+@aria_router.put("/config", summary="Changer de provider LLM à chaud")
+async def aria_config(
+    request: Request,
+    provider: str,
+    model: Optional[str] = None,
+):
+    """
+    Change le provider LLM sans redémarrer le serveur.
+    provider : 'groq' | 'anthropic' | 'ollama'
+    model    : optionnel — laissez vide pour le modèle par défaut
+    """
+    from llm.client import LLMClient, DEFAULT_MODELS
+    st = _state(request)
+
+    provider = provider.lower()
+    if provider not in ("groq", "anthropic", "ollama", "mock"):
+        raise HTTPException(400, f"Provider inconnu : {provider}. Valeurs valides : groq, anthropic, ollama")
+
+    new_client = LLMClient(provider=provider, model=model)
+    st.agent._client = new_client
+    st.agent.historique.clear()   # reset contexte au changement de provider
+
+    await ws_manager.broadcast("aria_config_changed", {
+        "provider": new_client.provider,
+        "model":    new_client.model,
+    })
+
+    return {
+        "message":  f"Provider changé → {new_client.provider} / {new_client.model}",
+        "provider": new_client.provider,
+        "model":    new_client.model,
+    }

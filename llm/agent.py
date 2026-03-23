@@ -21,6 +21,7 @@ from typing import Optional, TYPE_CHECKING
 
 from .contexte import contexte_pour_llm
 from .schemas import ReponseIntention, TypeIntention, SCHEMA_CREER_OF
+from .client import LLMClient, LLMUnavailableError, LLMAPIError
 
 if TYPE_CHECKING:
     from models import ParcIndustriel
@@ -119,11 +120,18 @@ class AgentPlanification:
             agent.executer(reponse)
     """
 
-    def __init__(self, parc: "ParcIndustriel", modele: str = "claude-sonnet-4-20250514"):
+    def __init__(
+        self,
+        parc: "ParcIndustriel",
+        provider: Optional[str] = None,   # None = auto-détecté (Groq par défaut)
+        modele: Optional[str] = None,     # None = modèle par défaut du provider
+    ):
         self.parc = parc
-        self.modele = modele
         self.historique: list[dict] = []   # Historique de la conversation
         self.dernier_resultat: Optional["ResultatPlanning"] = None
+
+        # Initialisation du client LLM (Groq par défaut si GROQ_API_KEY présente)
+        self._client = LLMClient(provider=provider, model=modele)
 
     # ══════════════════════════════════════════════════════════
     # POINT D'ENTRÉE
@@ -201,121 +209,32 @@ class AgentPlanification:
             return {"succes": False, "message": f"Erreur lors de l'exécution : {e}"}
 
     # ══════════════════════════════════════════════════════════
-    # APPEL LLM ANTRHOPIC (ancienne version, à garder pour tests locaux sans clé API)
+    # APPEL LLM — via client unifié (Groq / Anthropic / Ollama)
     # ══════════════════════════════════════════════════════════
 
-    def _appel_llm_old(self, message: str) -> str:
-        """
-        Appelle l'API Anthropic et retourne le texte brut.
-
-        La clé API est lue depuis la variable d'environnement ANTHROPIC_API_KEY.
-        Si elle est absente → bascule automatiquement en mode mock (tests locaux).
-        """
-        import os
-        api_key = os.environ.get("ANTHROPIC_API_KEY", "")
-        if not api_key:
-            return self._mock_llm(message)
-
-        import urllib.request
-
-        system = SYSTEM_PROMPT.replace(
-            "{contexte_parc}", contexte_pour_llm(self.parc)
-        )
-        self.historique.append({"role": "user", "content": message})
-        messages_envoyes = self.historique[-10:]
-
-        payload = json.dumps({
-            "model": self.modele,
-            "max_tokens": 1500,
-            "system": system,
-            "messages": messages_envoyes,
-        }).encode("utf-8")
-
-        req = urllib.request.Request(
-            "https://api.anthropic.com/v1/messages",
-            data=payload,
-            headers={
-                "Content-Type": "application/json",
-                "anthropic-version": "2023-06-01",
-                "x-api-key": api_key,
-            },
-            method="POST",
-        )
-
-        try:
-            with urllib.request.urlopen(req, timeout=30) as resp:
-                data = json.loads(resp.read().decode("utf-8"))
-        except Exception as e:
-            print(f"  ⚠️  Erreur API ({e}) → bascule en mode mock")
-            return self._mock_llm(message)
-
-        raw = ""
-        for block in data.get("content", []):
-            if block.get("type") == "text":
-                raw += block["text"]
-
-        self.historique.append({"role": "assistant", "content": raw})
-        return raw
-
-    # ══════════════════════════════════════════════════════════
-    # APPEL LLM GROQ (version actuelle, utilisée en production)
-    # ══════════════════════════════════════════════════════════
-    
     def _appel_llm(self, message: str) -> str:
         """
-        Appelle l'API Groq et retourne le texte brut.
-
-        La clé API est lue depuis la variable d'environnement GROQ_API_KEY.
-        Si elle est absente → bascule automatiquement en mode mock.
+        Appelle le LLM via le client unifié.
+        Provider par défaut : Groq (si GROQ_API_KEY présente).
+        Fallback automatique en mode mock si aucun provider disponible.
         """
-        import os
-        import json
-        import urllib.request
+        system = SYSTEM_PROMPT.replace("{contexte_parc}", contexte_pour_llm(self.parc))
 
-        api_key = os.environ.get("GROQ_API_KEY", "")
-        if not api_key:
-            return self._mock_llm(message)
-
-        system = SYSTEM_PROMPT.replace(
-            "{contexte_parc}", contexte_pour_llm(self.parc)
-        )
-
-        # historique
         self.historique.append({"role": "user", "content": message})
-        messages_envoyes = self.historique[-10:]
-
-        # ajout du system prompt au début
-        messages = [{"role": "system", "content": system}] + messages_envoyes
-
-        payload = json.dumps({
-            "model": self.modele,   # ex: "llama-3.3-70b-versatile"
-            "messages": messages,
-            "max_tokens": 1500,
-            "temperature": 0.2
-        }).encode("utf-8")
-
-        req = urllib.request.Request(
-            "https://api.groq.com/openai/v1/chat/completions",
-            data=payload,
-            headers={
-                "Content-Type": "application/json",
-                "Authorization": f"Bearer {api_key}",
-            },
-            method="POST",
-        )
+        messages_envoyes = list(self.historique[-10:])   # fenêtre glissante
 
         try:
-            with urllib.request.urlopen(req, timeout=30) as resp:
-                data = json.loads(resp.read().decode("utf-8"))
-        except Exception as e:
-            print(f"⚠️ Erreur API ({e}) → bascule en mode mock")
+            raw = self._client.chat(system=system, messages=messages_envoyes)
+            self.historique.append({"role": "assistant", "content": raw})
+            return raw
+
+        except LLMUnavailableError:
+            print(f"  ℹ️  [{self._client.provider}] non configuré → mode mock")
             return self._mock_llm(message)
 
-        raw = data["choices"][0]["message"]["content"]
-
-        self.historique.append({"role": "assistant", "content": raw})
-
-        return raw
+        except LLMAPIError as e:
+            print(f"  ⚠️  Erreur API LLM : {e} → mode mock")
+            return self._mock_llm(message)
 
     def _mock_llm(self, message: str) -> str:
         """
