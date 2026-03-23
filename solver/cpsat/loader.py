@@ -28,7 +28,7 @@ try:
 except ImportError as e:
     import sys
     print(f"  ⚠️  Erreur import OR-Tools: {e}", file=sys.stderr)
-    from .stub import (
+    from .stub_ortools import (
         CpModel, CpSolver, CpSolverSolutionCallback,
         SatParameters, LinearExpr,
         OPTIMAL, FEASIBLE, INFEASIBLE, UNKNOWN,

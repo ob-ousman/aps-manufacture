@@ -3,6 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" type="image/png" href="/images/aps-aria.png">
 <title>APS — Planification de Production</title>
 <style>
   @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono&display=swap');
@@ -1162,12 +1163,25 @@ function connectWS() {
 }
 function handleWsEvent(event, data) {
   if (event === 'planning_done') {
-    toast(`Planning terminé — makespan ${data.makespan_h?.toFixed(1)}h`, 'success');
-    document.getElementById('btn-lancer').disabled = false;
-    document.getElementById('btn-lancer').innerHTML = '▶ Lancer le planning';
-    const page = document.getElementById('page-gantt');
-    if (page.classList.contains('active')) setTimeout(loadGantt, 600);
-    if (document.getElementById('page-dashboard').classList.contains('active')) setTimeout(loadDashboard, 600);
+    const suffix = data.source === 'aria' ? ' (via ARIA)' : '';
+    toast(`Planning terminé${suffix} — makespan ${data.makespan_h?.toFixed(1)}h`, 'success');
+
+    // Réactiver le bouton planning s'il existe (pas toujours présent si lancé via ARIA)
+    const btnLancer = document.getElementById('btn-lancer');
+    if (btnLancer) {
+      btnLancer.disabled = false;
+      btnLancer.innerHTML = '▶ Lancer le planning';
+    }
+
+    // Rafraîchir la page active
+    const ganttPage     = document.getElementById('page-gantt');
+    const dashPage      = document.getElementById('page-dashboard');
+    if (ganttPage?.classList.contains('active'))  setTimeout(loadGantt,     600);
+    if (dashPage?.classList.contains('active'))   setTimeout(loadDashboard, 600);
+
+    // Si lancé depuis ARIA : invalider le cache Gantt pour forcer rechargement
+    // au prochain clic, même si on n'est pas sur la page Gantt
+    if (data.source === 'aria') ganttData = null;
   }
   if (event === 'planning_error') {
     toast('Erreur planning : ' + data.error, 'error');
@@ -1992,9 +2006,14 @@ async function ariaSend(text) {
     // Résultat d'action exécutée
     if (r.action_executee && r.resultat_action) {
       const res = r.resultat_action;
-      if (res.makespan_h)   txt += `\n\n📊 Makespan : **${res.makespan_h}h** — ${res.of_en_retard ?? 0} OF en retard`;
-      if (res.of_id)        txt += `\n📋 OF créé : **${res.of_id}**`;
+      if (res.of_id) txt += `\n📋 OF créé : **${res.of_id}**`;
       if (res.avertissements?.length) txt += '\n' + res.avertissements.join('\n');
+
+      // Planning terminé → résumé + invitation à voir le Gantt
+      if (r.intention === 'lancer_planning' && res.succes && res.makespan_h) {
+        txt += `\n\n📊 **Makespan : ${res.makespan_h}h** — ${res.of_en_retard ?? 0} OF en retard — calcul en ${res.temps_calcul_ms ? Math.round(res.temps_calcul_ms) + 'ms' : '…'}`;
+        txt += `\n\n👉 [Voir le Gantt]`;   // transformé en bouton ci-dessous
+      }
     }
 
     // Confirmation requise
@@ -2017,9 +2036,19 @@ function appendMsg(role, text) {
   const div  = document.createElement('div');
   div.className = 'msg ' + (role === 'user' ? 'user' : 'aria');
   const avatar = role === 'user' ? 'U' : '◎';
+  // Formater le texte : échappement HTML, sauts de ligne, gras, bouton Gantt
+  const formatted = text
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+    .replace(/\n/g,'<br>')
+    .replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>')
+    .replace(
+      /\[Voir le Gantt\]/g,
+      `<button class="btn btn-primary btn-sm" style="margin-top:10px"
+         onclick="showPage('gantt')">📊 Voir le Gantt →</button>`
+    );
   div.innerHTML = `
     <div class="msg-avatar">${avatar}</div>
-    <div class="msg-bubble">${text.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\n/g,'<br>').replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>')}</div>
+    <div class="msg-bubble">${formatted}</div>
   `;
   area.appendChild(div);
   area.scrollTop = area.scrollHeight;

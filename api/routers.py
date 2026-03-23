@@ -710,17 +710,42 @@ async def aria_message(body: AriaMessageRequest, request: Request):
         resultat_action = agent.executer(reponse)
         action_executee = True
 
+        # ── Synchroniser le résultat planning dans AppState ─────────────────
+        # _exec_lancer_planning stocke dans agent.dernier_resultat mais pas
+        # dans st.dernier_resultat → GET /planning/gantt ne trouvait rien.
+        if (reponse.intention.value == "lancer_planning"
+                and resultat_action
+                and resultat_action.get("succes")
+                and agent.dernier_resultat is not None):
+            st.dernier_resultat = agent.dernier_resultat
+
         # Broadcast selon l'intention
         event_map = {
             "creer_of":          "of_cree",
             "modifier_of":       "of_modifie",
             "declarer_panne":    "panne_declaree",
             "resoudre_panne":    "panne_resolue",
-            "lancer_planning":   "planning_start",
         }
         ev = event_map.get(reponse.intention.value)
         if ev:
             await ws_manager.broadcast(ev, resultat_action or {})
+
+        # Pour le planning : broadcaster planning_done (pas planning_start)
+        # pour que le frontend rafraîchisse le Gantt automatiquement via WS
+        if reponse.intention.value == "lancer_planning" and resultat_action:
+            if resultat_action.get("succes"):
+                await ws_manager.broadcast("planning_done", {
+                    "solver":          resultat_action.get("solver_type", "aria"),
+                    "makespan_h":      resultat_action.get("makespan_h", 0),
+                    "of_en_retard":    resultat_action.get("of_en_retard", 0),
+                    "retard_total_h":  resultat_action.get("retard_total_h", 0),
+                    "calcul_ms":       resultat_action.get("temps_calcul_ms", 0),
+                    "source":          "aria",
+                })
+            else:
+                await ws_manager.broadcast("planning_error", {
+                    "error": resultat_action.get("message", "Erreur inconnue")
+                })
 
     return AriaMessageResponse(
         intention=reponse.intention.value,

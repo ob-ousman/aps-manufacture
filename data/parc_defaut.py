@@ -28,19 +28,19 @@ NOW = datetime.now().replace(second=0, microsecond=0)
 
 MACHINES_DEF = [
     # ── Impression ────────────────────────────────────────────
-    ("HELIO-A",    "Hélio AZJ-81050 A (8C)",  "impression_helio",      56_000, [TypeQuart.MATIN, TypeQuart.APREM, TypeQuart.NUIT], False, 90),
-    ("HELIO-B",    "Hélio AZJ-81050 B (8C)",  "impression_helio",      53_200, [TypeQuart.MATIN, TypeQuart.APREM, TypeQuart.NUIT], False, 90),
-    ("OFFSET-105", "RAPIDA 105 — 4C+vernis",  "impression_offset",    140_000, [TypeQuart.MATIN, TypeQuart.APREM],                False, 60),
+    ("HELIO-A",    "Hélio AZJ-81050 A (8C)",  "impression_helio",      56_000, [TypeQuart.MATIN, TypeQuart.APREM, TypeQuart.NUIT], False, 10),
+    ("HELIO-B",    "Hélio AZJ-81050 B (8C)",  "impression_helio",      53_200, [TypeQuart.MATIN, TypeQuart.APREM, TypeQuart.NUIT], False, 10),
+    ("OFFSET-105", "RAPIDA 105 — 4C+vernis",  "impression_offset",    140_000, [TypeQuart.MATIN, TypeQuart.APREM],                False, 10),
 
     # ── Finition ──────────────────────────────────────────────
-    ("DECOUPE-01", "Découpe YYMQJ-200/260",   "decoupe_emporte_piece", 20_000, [TypeQuart.MATIN, TypeQuart.APREM],                False, 45),
-    ("GAUF-01",    "Gaufreuse YWJ-1000",       "gaufrage",              30_000, [TypeQuart.MATIN, TypeQuart.APREM],                False, 45),
+    ("DECOUPE-01", "Découpe YYMQJ-200/260",   "decoupe_emporte_piece", 20_000, [TypeQuart.MATIN, TypeQuart.APREM],                False, 15),
+    ("GAUF-01",    "Gaufreuse YWJ-1000",       "gaufrage",              30_000, [TypeQuart.MATIN, TypeQuart.APREM],                False, 15),
     ("MAS-137A",   "Massicot 137 EM A",        "coupe",                600_000, [TypeQuart.MATIN, TypeQuart.APREM, TypeQuart.NUIT], False, 15),
 
     # ── Alimentation ──────────────────────────────────────────
     ("DEB-A",      "Débobineuse DZJ-800 A",   "debobinage",           500_000, [TypeQuart.MATIN, TypeQuart.APREM, TypeQuart.NUIT], False, 10),
     ("REFT-ZQ",    "Refendeuse ZQ-L1300B",    "refente",               24_000, [TypeQuart.MATIN, TypeQuart.APREM, TypeQuart.NUIT], False, 30),
-    ("EXTRU-01",   "Extrusion OPTIMEX 60.30", "extrusion",             30_000, [TypeQuart.MATIN, TypeQuart.APREM, TypeQuart.NUIT], False, 120),
+    ("EXTRU-01",   "Extrusion OPTIMEX 60.30", "extrusion",             30_000, [TypeQuart.MATIN, TypeQuart.APREM, TypeQuart.NUIT], False, 20),
 
     # ── Manuel ────────────────────────────────────────────────
     ("TABLE-1",    "Table 1 — Opér. manuelles","operations_manuelles",  5_000, [TypeQuart.MATIN, TypeQuart.APREM],                True,   5),

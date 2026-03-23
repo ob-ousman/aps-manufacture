@@ -50,7 +50,7 @@ from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect, Back
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from api.state   import AppState
+from api.app_state   import AppState
 from api.routers import parc_router, of_router, planning_router, aleas_router, aria_router
 from api.ws      import ws_manager
 

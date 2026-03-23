@@ -6,7 +6,7 @@ Contient le parc, le dernier résultat de planning, et l'agent ARIA.
 
 import threading
 from typing import Optional
-from demo_reel_gantt import construire_parc, creer_ofs   # parc par défaut
+from data.parc_defaut import construire_parc, creer_ofs   # parc par défaut
 from solver.structures import ResultatPlanning
 
 
